@@ -3,6 +3,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from routes import analyze_router, generate_router
+from services.ocr_service import OCRUnavailableError
+from utils.validators import InputValidationError
 
 app = FastAPI(title="ScamAware API")
 
@@ -29,6 +31,34 @@ async def validation_exception_handler(
             "status": "error",
             "message": "Invalid request input.",
             "errors": errors,
+        },
+    )
+
+
+@app.exception_handler(InputValidationError)
+async def input_validation_exception_handler(
+    request: Request, exc: InputValidationError
+) -> JSONResponse:
+    """Return structured errors for invalid text, image, or URL inputs."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status": "error",
+            "message": exc.message,
+        },
+    )
+
+
+@app.exception_handler(OCRUnavailableError)
+async def ocr_unavailable_exception_handler(
+    request: Request, exc: OCRUnavailableError
+) -> JSONResponse:
+    """Return 503 when Tesseract OCR is missing from the system."""
+    return JSONResponse(
+        status_code=503,
+        content={
+            "status": "error",
+            "message": str(exc),
         },
     )
 

@@ -3,3 +3,6 @@ uvicorn==0.55.0
 python-dotenv==1.2.4
 pillow==13.0.0
 python-multipart==0.0.34
+pytesseract==0.3.13
+httpx==0.29.0
+beautifulsoup4==4.15.0

@@ -1,40 +1,18 @@
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
-
-from utils.validators import validate_text_field
-
-
-class AnalyzeRequest(BaseModel):
-    """Request schema for the scam analysis endpoint."""
-
-    content: str = Field(
-        ...,
-        description="Suspicious text, message, email snippet, or URL to analyze.",
-        examples=["Urgent! Your bank account is locked. Click http://example.com to verify."],
-    )
-    input_type: Literal["text", "email", "sms", "url", "other"] = Field(
-        default="text",
-        description="Category of the submitted content.",
-    )
-
-    @field_validator("content")
-    @classmethod
-    def validate_content(cls, value: str) -> str:
-        return validate_text_field(
-            value,
-            field_name="content",
-            min_length=5,
-            max_length=5000,
-        )
+from pydantic import BaseModel
 
 
 class AnalyzeResponse(BaseModel):
-    """Response schema for the scam analysis placeholder endpoint."""
+    """Response schema for input processing and placeholder scam analysis."""
 
     status: str
-    input_type: str
+    input_type: Literal["text", "image", "url"]
+    processed_text: str
     character_count: int
+    privacy_masked: bool
+    masked_fields: list[str]
+    source_metadata: dict[str, Any]
     risk_level: str
     summary: str
     indicators: list[str]
