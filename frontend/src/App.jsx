@@ -9,7 +9,14 @@ import {
   analyzeScamInput,
   checkBackendHealth,
   generateAwarenessContent,
+  renderVisualAssets,
 } from "./services/api.js";
+
+const RENDER_STATUS_LABELS = {
+  carousel: "Rendering PNG slides & ZIP archive...",
+  poster: "Rendering high-contrast PNG & A4 PDF poster...",
+  reel: "Synthesizing voiceover & encoding 9:16 MP4 reel...",
+};
 
 export default function App() {
   const [backendOnline, setBackendOnline] = useState(null);
@@ -24,10 +31,14 @@ export default function App() {
 
   const [analysis, setAnalysis] = useState(null);
   const [generated, setGenerated] = useState(null);
+  const [renderedAssets, setRenderedAssets] = useState(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGeneratingContent, setIsGeneratingContent] = useState(false);
+  const [isRenderingVisuals, setIsRenderingVisuals] = useState(false);
+  const [renderStatusMessage, setRenderStatusMessage] = useState("");
   const [error, setError] = useState(null);
+  const [renderError, setRenderError] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -41,8 +52,10 @@ export default function App() {
 
   const handleAnalyze = async () => {
     setError(null);
+    setRenderError(null);
     setIsAnalyzing(true);
     setGenerated(null);
+    setRenderedAssets(null);
 
     try {
       const result = await analyzeScamInput({ inputType, text, url, file });
@@ -55,6 +68,29 @@ export default function App() {
     }
   };
 
+  const runVisualRender = async (generatedResult) => {
+    setRenderError(null);
+    setIsRenderingVisuals(true);
+    setRenderStatusMessage(
+      RENDER_STATUS_LABELS[generatedResult.format] ||
+        "Rendering downloadable visuals..."
+    );
+
+    try {
+      const assets = await renderVisualAssets({
+        format: generatedResult.format,
+        language: generatedResult.language,
+        content: generatedResult.content,
+      });
+      setRenderedAssets(assets);
+    } catch (err) {
+      setRenderError(err.message || "Failed to render visual files.");
+    } finally {
+      setIsRenderingVisuals(false);
+      setRenderStatusMessage("");
+    }
+  };
+
   const handleGenerate = async () => {
     if (!analysis) {
       setError("Please analyze an input first before generating awareness content.");
@@ -62,7 +98,10 @@ export default function App() {
     }
 
     setError(null);
-    setIsGenerating(true);
+    setRenderError(null);
+    setRenderedAssets(null);
+    setIsGeneratingContent(true);
+    setRenderStatusMessage("Generating multilingual awareness content...");
 
     try {
       const result = await generateAwarenessContent({
@@ -72,12 +111,16 @@ export default function App() {
       });
       setGenerated(result);
       setBackendOnline(true);
+      setIsGeneratingContent(false);
+      await runVisualRender(result);
     } catch (err) {
       setError(err.message || "Failed to generate awareness content.");
-    } finally {
-      setIsGenerating(false);
+      setIsGeneratingContent(false);
+      setRenderStatusMessage("");
     }
   };
+
+  const isBusyGenerating = isGeneratingContent || isRenderingVisuals;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -91,8 +134,8 @@ export default function App() {
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
             Inspect suspicious messages, screenshots, or public advisories with
-            automatic privacy masking, then generate bilingual English or Hindi
-            awareness material ready to share.
+            automatic privacy masking, then generate downloadable English or
+            Hindi carousels, posters, and 9:16 reels.
           </p>
         </div>
 
@@ -142,14 +185,23 @@ export default function App() {
               onAnalyze={handleAnalyze}
               onGenerate={handleGenerate}
               isAnalyzing={isAnalyzing}
-              isGenerating={isGenerating}
+              isGenerating={isBusyGenerating}
+              generationStatus={renderStatusMessage}
               hasAnalysis={Boolean(analysis)}
             />
           </div>
 
           <div className="space-y-6 lg:col-span-7">
             <AnalysisCard analysis={analysis} isLoading={isAnalyzing} />
-            <ContentPreview generated={generated} isLoading={isGenerating} />
+            <ContentPreview
+              generated={generated}
+              renderedAssets={renderedAssets}
+              isGeneratingContent={isGeneratingContent}
+              isRenderingVisuals={isRenderingVisuals}
+              renderStatusMessage={renderStatusMessage}
+              renderError={renderError}
+              onRetryRender={() => generated && runVisualRender(generated)}
+            />
           </div>
         </div>
       </main>

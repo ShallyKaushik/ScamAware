@@ -47,6 +47,7 @@ export default function InputPanel({
   onGenerate,
   isAnalyzing,
   isGenerating,
+  generationStatus,
   hasAnalysis,
 }) {
   const [previewUrl, setPreviewUrl] = useState(null);
@@ -339,7 +340,7 @@ export default function InputPanel({
           {isGenerating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Generating Content...</span>
+              <span>{generationStatus || "Generating Content..."}</span>
             </>
           ) : (
             <>

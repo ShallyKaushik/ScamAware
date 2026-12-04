@@ -98,3 +98,26 @@ export async function generateAwarenessContent({ analysis, language, format }) {
 
   return response.json();
 }
+
+export async function renderVisualAssets({ format, language, content }) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/api/render/${format}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ language, content }),
+    });
+  } catch {
+    throw new Error(
+      `Unable to reach the rendering service at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorResponse(response));
+  }
+
+  return response.json();
+}

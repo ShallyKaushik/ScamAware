@@ -9,6 +9,14 @@ from .generate import (
     ReelContent,
     ReelScene,
 )
+from .render import (
+    RenderCarouselRequest,
+    RenderCarouselResponse,
+    RenderPosterRequest,
+    RenderPosterResponse,
+    RenderReelRequest,
+    RenderReelResponse,
+)
 
 __all__ = [
     "AnalyzeResponse",
@@ -20,5 +28,11 @@ __all__ = [
     "PosterContent",
     "ReelContent",
     "ReelScene",
+    "RenderCarouselRequest",
+    "RenderCarouselResponse",
+    "RenderPosterRequest",
+    "RenderPosterResponse",
+    "RenderReelRequest",
+    "RenderReelResponse",
     "ScamAnalysisResult",
 ]

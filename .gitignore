@@ -25,6 +25,8 @@ __pycache__/
 *.swp
 temp/
 tmp/
+generated/
+backend/generated/
 
 # OS files
 .DS_Store

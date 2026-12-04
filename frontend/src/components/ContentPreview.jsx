@@ -1,13 +1,15 @@
 import { useState } from "react";
 import {
-  AlertOctagon,
   Check,
-  Clock,
   Copy,
+  Download,
+  FileText,
   Film,
+  Image as ImageIcon,
   LayoutGrid,
+  Loader2,
   Megaphone,
-  Shield,
+  RefreshCw,
 } from "lucide-react";
 
 function formatCopyText(generated) {
@@ -31,7 +33,19 @@ function formatCopyText(generated) {
   return `Reel (${content.duration_seconds}s)\nHook: ${content.opening_hook}\n\n${scenes}\n\n${content.official_guidance}\n${content.branding}`;
 }
 
-export default function ContentPreview({ generated, isLoading }) {
+function downloadUrl(url) {
+  return `${url}?download=1`;
+}
+
+export default function ContentPreview({
+  generated,
+  renderedAssets,
+  isGeneratingContent,
+  isRenderingVisuals,
+  renderStatusMessage,
+  renderError,
+  onRetryRender,
+}) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -45,18 +59,21 @@ export default function ContentPreview({ generated, isLoading }) {
     }
   };
 
-  if (isLoading) {
+  if (isGeneratingContent) {
     return (
       <section
         aria-label="Content generation loading"
         className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
       >
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 w-52 rounded bg-slate-200" />
+        <div className="flex items-center gap-3 text-sm font-medium text-indigo-700">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <span>{renderStatusMessage || "Generating multilingual content..."}</span>
+        </div>
+        <div className="mt-4 animate-pulse space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="h-32 rounded-xl bg-slate-100" />
-            <div className="h-32 rounded-xl bg-slate-100" />
-            <div className="h-32 rounded-xl bg-slate-100" />
+            <div className="aspect-square rounded-xl bg-slate-100" />
+            <div className="aspect-square rounded-xl bg-slate-100" />
+            <div className="aspect-square rounded-xl bg-slate-100" />
           </div>
         </div>
       </section>
@@ -66,7 +83,7 @@ export default function ContentPreview({ generated, isLoading }) {
   if (!generated) {
     return (
       <section
-        aria-label="Generated content preview placeholder"
+        aria-label="Generated visual preview placeholder"
         className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center"
       >
         <LayoutGrid
@@ -74,12 +91,12 @@ export default function ContentPreview({ generated, isLoading }) {
           aria-hidden="true"
         />
         <h3 className="text-base font-semibold text-slate-800">
-          Awareness Content Preview
+          Generated Visual Preview
         </h3>
         <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-          Once analysis completes, select English or Hindi and choose Carousel,
-          Poster, or Reel, then click{" "}
-          <span className="font-medium text-slate-700">Generate</span>.
+          Once analysis completes, pick English or Hindi and choose Carousel
+          (PNG + ZIP), Poster (PNG + A4 PDF), or Reel (9:16 MP4 with voiceover),
+          then click <span className="font-medium text-slate-700">Generate</span>.
         </p>
       </section>
     );
@@ -90,10 +107,10 @@ export default function ContentPreview({ generated, isLoading }) {
 
   return (
     <section
-      aria-label="Generated awareness content preview"
+      aria-label="Generated awareness visuals"
       className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
     >
-      {/* Header */}
+      {/* Header & Download Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold capitalize text-indigo-800 ring-1 ring-inset ring-indigo-200">
@@ -112,23 +129,68 @@ export default function ContentPreview({ generated, isLoading }) {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-        >
-          {copied ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {renderedAssets?.format === "carousel" && (
+            <a
+              href={downloadUrl(renderedAssets.zip_url)}
+              download="carousel_slides.zip"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download ZIP</span>
+            </a>
+          )}
+
+          {renderedAssets?.format === "poster" && (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Content</span>
+              <a
+                href={downloadUrl(renderedAssets.png_url)}
+                download="poster.png"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span>Download PNG</span>
+              </a>
+              <a
+                href={downloadUrl(renderedAssets.pdf_url)}
+                download="poster.pdf"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Download A4 PDF</span>
+              </a>
             </>
           )}
-        </button>
+
+          {renderedAssets?.format === "reel" && (
+            <a
+              href={downloadUrl(renderedAssets.video_url)}
+              download="reel.mp4"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download MP4</span>
+            </a>
+          )}
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy Text</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {generation_source === "rule_based_fallback" && fallback_reason && (
@@ -138,152 +200,123 @@ export default function ContentPreview({ generated, isLoading }) {
         </div>
       )}
 
-      {/* Carousel Preview */}
-      {format === "carousel" && (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {content.slides.map((slide) => (
-            <div
-              key={slide.slide_number}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-gradient-to-br from-slate-900 to-indigo-950 p-4 text-white shadow-sm"
-            >
-              <div className="flex items-center justify-between text-xs text-indigo-200">
-                <span className="font-semibold">
-                  Slide {slide.slide_number}
+      {/* Visual Rendering Progress */}
+      {isRenderingVisuals && (
+        <div className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+          <div className="flex items-center gap-3 text-sm font-medium text-indigo-900">
+            <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+            <span>
+              {renderStatusMessage || "Rendering downloadable visual assets..."}
+            </span>
+          </div>
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+            <div className="h-full w-2/3 animate-pulse rounded-full bg-indigo-600" />
+          </div>
+        </div>
+      )}
+
+      {/* Render Error with Retry */}
+      {renderError && !isRenderingVisuals && (
+        <div
+          role="alert"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900"
+        >
+          <span>
+            <strong className="font-semibold">Visual render failed:</strong>{" "}
+            {renderError}
+          </span>
+          <button
+            type="button"
+            onClick={onRetryRender}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-800 hover:bg-red-100"
+          >
+            <RefreshCw className="h-3 w-3" />
+            <span>Retry Render</span>
+          </button>
+        </div>
+      )}
+
+      {/* Actual Rendered Visuals */}
+      {!isRenderingVisuals && renderedAssets && (
+        <div className="mt-5">
+          {renderedAssets.format === "carousel" && (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {renderedAssets.slide_urls.map((slideUrl, idx) => (
+                <div
+                  key={slideUrl}
+                  className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-sm"
+                >
+                  <img
+                    src={slideUrl}
+                    alt={`Carousel slide ${idx + 1}`}
+                    className="aspect-square w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between bg-white px-3 py-2 text-xs">
+                    <span className="font-semibold text-slate-700">
+                      Slide {idx + 1}
+                    </span>
+                    <a
+                      href={downloadUrl(slideUrl)}
+                      download={`slide_${idx + 1}.png`}
+                      className="font-semibold text-indigo-600 hover:text-indigo-700"
+                    >
+                      PNG
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {renderedAssets.format === "poster" && (
+            <div className="flex justify-center rounded-2xl border border-slate-200 bg-slate-100 p-4">
+              <img
+                src={renderedAssets.png_url}
+                alt="Generated ScamAware poster"
+                className="max-h-[620px] w-auto rounded-xl border border-slate-200 bg-white shadow-md"
+              />
+            </div>
+          )}
+
+          {renderedAssets.format === "reel" && (
+            <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-950 p-4 text-white">
+              <video
+                controls
+                playsInline
+                src={renderedAssets.video_url}
+                className="max-h-[580px] w-auto rounded-xl bg-black shadow-lg"
+              />
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
+                <span>
+                  Duration:{" "}
+                  <strong className="text-white">
+                    {renderedAssets.duration_seconds}s
+                  </strong>
                 </span>
-                <span>{slide.text.trim().split(/\s+/).length} words</span>
-              </div>
-              <p className="my-4 text-base font-semibold leading-snug">
-                {slide.text}
-              </p>
-              <div className="text-[11px] font-medium text-indigo-300">
-                {content.branding}
+                <span>•</span>
+                <span>
+                  TTS:{" "}
+                  <strong className="text-white">
+                    {renderedAssets.tts_engine}
+                  </strong>
+                </span>
+                <span>•</span>
+                <span>Vertical 9:16 (1080×1920 MP4)</span>
               </div>
             </div>
-          ))}
+          )}
         </div>
       )}
 
-      {/* Poster Preview */}
-      {format === "poster" && (
-        <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white shadow-sm">
-          <div className="border-b border-white/10 bg-gradient-to-r from-rose-600 to-indigo-700 px-6 py-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-rose-100">
-              Public Cyber-Safety Alert
-            </p>
-            <h3 className="mt-1 text-xl font-bold leading-snug sm:text-2xl">
-              {content.headline}
-            </h3>
-          </div>
-          <div className="space-y-5 p-6">
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-                Warning Signs
-              </h4>
-              <ul className="mt-2.5 space-y-2 text-sm text-slate-100">
-                {content.warning_signs.map((sign, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <AlertOctagon
-                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-400"
-                      aria-hidden="true"
-                    />
-                    <span>{sign}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                Safe Action
-              </h4>
-              <p className="mt-1 text-sm font-medium text-white">
-                {content.safety_action}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reel Script Preview */}
-      {format === "reel" && (
-        <div className="mt-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
-                Opening Hook
-              </span>
-              <p className="mt-1 text-sm font-semibold text-slate-900">
-                {content.opening_hook}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-indigo-800 ring-1 ring-indigo-200">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              {content.duration_seconds}s · {content.scenes.length} scenes
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {content.scenes.map((scene) => (
-              <div
-                key={scene.scene_number}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-                    Scene {scene.scene_number}
-                  </span>
-                  <span className="rounded-md bg-white px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
-                    {scene.duration_seconds}s
-                  </span>
-                </div>
-                <div className="grid gap-3 text-sm sm:grid-cols-3">
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-500">
-                      Visual Cue
-                    </span>
-                    <p className="mt-0.5 text-slate-700">{scene.visual_cue}</p>
-                  </div>
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-500">
-                      Voiceover
-                    </span>
-                    <p className="mt-0.5 text-slate-900">{scene.voiceover}</p>
-                  </div>
-                  <div>
-                    <span className="block text-xs font-semibold text-slate-500">
-                      On-Screen Caption
-                    </span>
-                    <p className="mt-0.5 font-semibold text-indigo-900">
-                      {scene.caption}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Official Cyber-Safety Guidance & EnfoldAI Footer */}
-      <div className="mt-5 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-2.5">
-          <Shield
-            className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
-            aria-hidden="true"
-          />
-          <div>
-            <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Official Cyber-Safety Guidance
-            </span>
-            <p className="mt-0.5 text-sm text-slate-800">
-              {content.official_guidance}
-            </p>
-          </div>
-        </div>
-        <span className="shrink-0 self-start rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white sm:self-center">
-          {content.branding}
-        </span>
-      </div>
+      {/* Collapsible Structured Script / Source Details */}
+      <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+        <summary className="cursor-pointer text-xs font-semibold text-slate-700">
+          View structured {format} copy &amp; guidance
+        </summary>
+        <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-slate-700">
+          {formatCopyText(generated)}
+        </pre>
+      </details>
     </section>
   );
 }

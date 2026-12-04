@@ -9,8 +9,9 @@ from fastapi.responses import JSONResponse
 # Load backend/.env before importing routes/services
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from routes import analyze_router, generate_router
+from routes import analyze_router, generate_router, render_router
 from services.ocr_service import OCRUnavailableError
+from services.renderers import MediaRenderError
 from utils.validators import InputValidationError
 
 app = FastAPI(title="ScamAware API")
@@ -81,6 +82,20 @@ async def ocr_unavailable_exception_handler(
     )
 
 
+@app.exception_handler(MediaRenderError)
+async def media_render_exception_handler(
+    request: Request, exc: MediaRenderError
+) -> JSONResponse:
+    """Return 500/503 details when local visual or audio rendering fails."""
+    return JSONResponse(
+        status_code=500,
+        content={
+            "status": "error",
+            "message": str(exc),
+        },
+    )
+
+
 @app.get("/")
 def health_check():
     return {"status": "ok", "message": "ScamAware backend is running"}
@@ -88,3 +103,4 @@ def health_check():
 
 app.include_router(analyze_router)
 app.include_router(generate_router)
+app.include_router(render_router)
