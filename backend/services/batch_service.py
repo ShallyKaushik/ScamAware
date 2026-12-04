@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import logging
+import os
 import shutil
 import uuid
 from pathlib import Path
@@ -25,7 +26,9 @@ from services.renderers import (
 
 logger = logging.getLogger(__name__)
 
-GENERATED_ROOT = Path(__file__).resolve().parent.parent / "generated"
+GENERATED_ROOT = Path(
+    os.getenv("GENERATED_DIR") or (Path(__file__).resolve().parent.parent / "generated")
+)
 MAX_CACHED_BATCHES = 30
 
 COMBINATIONS: list[tuple[Literal["carousel", "poster", "reel"], Literal["en", "hi"]]] = [

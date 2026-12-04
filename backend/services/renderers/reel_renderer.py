@@ -39,8 +39,8 @@ XFADE_TYPES = ("slideup", "smoothleft", "wipeup", "fade", "smoothup")
 
 
 def resolve_ffmpeg_executable() -> str:
-    """Locate ffmpeg binary on PATH, env var, or WinGet Gyan.FFmpeg packages."""
-    env_bin = os.getenv("FFMPEG_BIN")
+    """Locate ffmpeg binary via FFMPEG_BIN env var, PATH, or standard Linux paths."""
+    env_bin = (os.getenv("FFMPEG_BIN") or "").strip()
     if env_bin and os.path.isfile(env_bin):
         return env_bin
 
@@ -48,15 +48,12 @@ def resolve_ffmpeg_executable() -> str:
     if found:
         return found
 
-    local_appdata = os.getenv("LOCALAPPDATA", "")
-    winget_root = Path(local_appdata) / "Microsoft" / "WinGet" / "Packages"
-    if winget_root.is_dir():
-        for exe in winget_root.glob("Gyan.FFmpeg*/**/ffmpeg.exe"):
-            if exe.is_file():
-                return str(exe)
+    for linux_path in ("/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg"):
+        if os.path.isfile(linux_path):
+            return linux_path
 
     raise MediaRenderError(
-        "FFmpeg executable not found. Install FFmpeg or set the FFMPEG_BIN environment variable."
+        "FFmpeg executable not found. Install ffmpeg or set the FFMPEG_BIN environment variable."
     )
 
 
@@ -161,7 +158,7 @@ def _build_scene_backdrop_html(
     overflow: hidden;
     background: {bg};
     color: #f8fafc;
-    font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -319,7 +316,7 @@ def _build_kinetic_caption_html(
     align-items: center;
     justify-content: center;
     padding: 20px 64px;
-    font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
   }}
   .pill {{
     width: 100%;

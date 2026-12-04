@@ -1,4 +1,4 @@
-"""Local headless browser rendering helper with isolated profile dirs for EN/HI PNG and A4 PDF."""
+"""Cross-platform headless browser rendering helper for EN/HI PNG and A4 PDF output."""
 
 import asyncio
 import os
@@ -13,28 +13,26 @@ class MediaRenderError(RuntimeError):
 
 
 def resolve_browser_executable() -> str:
-    """Locate Google Chrome, Chromium, or Microsoft Edge on the local machine."""
-    env_bin = os.getenv("BROWSER_RENDER_BIN")
+    """Locate Chromium/Chrome/Edge via BROWSER_RENDER_BIN, PATH, or Linux paths."""
+    env_bin = (os.getenv("BROWSER_RENDER_BIN") or "").strip()
     if env_bin and os.path.isfile(env_bin):
         return env_bin
 
-    candidates = [
-        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-    ]
-    for path in candidates:
-        if os.path.isfile(path):
-            return path
-
-    for name in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
+    for name in ("chromium", "chromium-browser", "google-chrome", "chrome", "msedge"):
         found = shutil.which(name)
         if found:
             return found
 
+    for linux_path in (
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+        "/usr/bin/google-chrome",
+    ):
+        if os.path.isfile(linux_path):
+            return linux_path
+
     raise MediaRenderError(
-        "No Chromium-based browser (Chrome, Chromium, or Edge) was found for text layout rendering."
+        "No Chromium-based browser found. Install chromium or set BROWSER_RENDER_BIN."
     )
 
 
@@ -75,6 +73,7 @@ async def _render_with_browser(
             "--headless=new",
             "--disable-gpu",
             "--no-sandbox",
+            "--disable-dev-shm-usage",
             "--no-first-run",
             "--disable-extensions",
             "--disable-background-networking",

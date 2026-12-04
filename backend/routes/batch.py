@@ -27,5 +27,8 @@ async def fetch_batch_status(batch_id: str) -> BatchGenerateStatusResponse:
     """Return live progress and completed outputs for a batch generation job."""
     batch = get_batch_status(batch_id)
     if batch is None:
-        raise HTTPException(status_code=404, detail="Batch job not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Batch job was not found or expired after a server restart. Please run Analyze or Regenerate again.",
+        )
     return batch

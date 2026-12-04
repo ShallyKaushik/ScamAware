@@ -50,6 +50,11 @@ export default function App() {
         }
       } catch (err) {
         if (activeRunIdRef.current !== runId) return;
+        setBatchState((prev) =>
+          prev && prev.status === "running"
+            ? { ...prev, status: "failed" }
+            : prev
+        );
         setError(err.message || "Failed to fetch batch generation progress.");
       }
     };

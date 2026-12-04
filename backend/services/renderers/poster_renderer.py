@@ -117,7 +117,7 @@ def _build_poster_html(
     {body_dims}
     background: #ffffff;
     color: #0f172a;
-    font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

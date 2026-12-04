@@ -1,6 +1,18 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
+const ENV_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
+
+const API_BASE_URL =
+  ENV_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:8000" : "");
+
+function getApiBaseUrl() {
+  if (!API_BASE_URL) {
+    throw new Error(
+      "Backend API URL is not configured. Set VITE_API_BASE_URL in your deployment environment and rebuild."
+    );
+  }
+  return API_BASE_URL;
+}
 
 async function parseErrorResponse(response) {
   try {
@@ -26,9 +38,10 @@ async function parseErrorResponse(response) {
 }
 
 async function postJson(path, body, unreachableMessage) {
+  const baseUrl = getApiBaseUrl();
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -55,6 +68,7 @@ function serializeAnalysisPayload(analysis) {
 }
 
 export async function analyzeScamInput({ inputType, text, url, file }) {
+  const baseUrl = getApiBaseUrl();
   const formData = new FormData();
   formData.append("input_type", inputType);
 
@@ -68,13 +82,13 @@ export async function analyzeScamInput({ inputType, text, url, file }) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/analyze`, {
+    response = await fetch(`${baseUrl}/api/analyze`, {
       method: "POST",
       body: formData,
     });
   } catch {
     throw new Error(
-      `Unable to reach the ScamAware backend at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+      `Unable to reach the ScamAware backend at ${baseUrl}. Please ensure the FastAPI server is running.`
     );
   }
 
@@ -120,12 +134,13 @@ export async function startBatchGeneration({
 }
 
 export async function getBatchStatus(batchId) {
+  const baseUrl = getApiBaseUrl();
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/batch/${batchId}`);
+    response = await fetch(`${baseUrl}/api/batch/${batchId}`);
   } catch {
     throw new Error(
-      `Lost connection to the ScamAware backend at ${API_BASE_URL}.`
+      `Lost connection to the ScamAware backend at ${baseUrl}.`
     );
   }
 

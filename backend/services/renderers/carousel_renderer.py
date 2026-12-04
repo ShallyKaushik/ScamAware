@@ -114,7 +114,7 @@ def _build_slide_html(
     overflow: hidden;
     background: {bg};
     color: {text_color};
-    font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;

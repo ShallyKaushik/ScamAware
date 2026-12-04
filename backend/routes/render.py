@@ -23,7 +23,9 @@ from services.renderers import (
     render_reel_assets,
 )
 
-GENERATED_ROOT = Path(__file__).resolve().parent.parent / "generated"
+GENERATED_ROOT = Path(
+    os.getenv("GENERATED_DIR") or (Path(__file__).resolve().parent.parent / "generated")
+)
 MAX_JOB_AGE_SECONDS = 24 * 60 * 60  # 24 hours
 
 MEDIA_TYPES = {
@@ -160,7 +162,10 @@ async def serve_generated_file(
     job_dir = (GENERATED_ROOT / job_id).resolve()
     file_path = (job_dir / filename).resolve()
     if file_path.parent != job_dir or not file_path.is_file():
-        raise HTTPException(status_code=404, detail="Generated file not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Generated file was not found or expired after a server restart. Please regenerate.",
+        )
 
     headers = {}
     if download:

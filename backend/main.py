@@ -20,7 +20,11 @@ app = FastAPI(title="ScamAware API")
 _raw_origins = os.getenv(
     "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 )
-_cors_origins = [origin.strip() for origin in _raw_origins.split(",") if origin.strip()]
+_cors_origins = [
+    origin.strip().rstrip("/")
+    for origin in _raw_origins.split(",")
+    if origin.strip() and origin.strip() != "*"
+]
 
 app.add_middleware(
     CORSMiddleware,
@@ -100,6 +104,7 @@ async def media_render_exception_handler(
 
 
 @app.get("/")
+@app.get("/health")
 def health_check():
     return {"status": "ok", "message": "ScamAware backend is running"}
 
