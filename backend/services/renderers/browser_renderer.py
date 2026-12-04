@@ -12,6 +12,10 @@ class MediaRenderError(RuntimeError):
     """Raised when local media rendering (Browser/FFmpeg/TTS) fails."""
 
 
+# Bound concurrent headless browser spawns to avoid CPU/profile contention.
+BROWSER_SEMAPHORE = asyncio.Semaphore(2)
+
+
 def resolve_browser_executable() -> str:
     """Locate Chromium/Chrome/Edge via BROWSER_RENDER_BIN, PATH, or Linux paths."""
     env_bin = (os.getenv("BROWSER_RENDER_BIN") or "").strip()
@@ -75,14 +79,19 @@ async def _render_with_browser(
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--no-first-run",
+            "--no-default-browser-check",
             "--disable-extensions",
             "--disable-background-networking",
+            "--disable-sync",
+            "--disable-default-apps",
+            "--mute-audio",
             f"--user-data-dir={profile_dir}",
             *extra_args,
             file_uri,
         ]
         try:
-            await asyncio.to_thread(_run_browser_command, args)
+            async with BROWSER_SEMAPHORE:
+                await asyncio.to_thread(_run_browser_command, args)
         finally:
             html_path.unlink(missing_ok=True)
 

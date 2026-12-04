@@ -1,9 +1,13 @@
 """Upgraded Carousel renderer: distinct hook, storytelling slides, and action finale."""
 
+import asyncio
 import html
+import math
 import zipfile
 from pathlib import Path
 from typing import Literal
+
+from PIL import Image
 
 from models.generate import CarouselContent
 from services.renderers.browser_renderer import render_html_to_png
@@ -24,7 +28,7 @@ STORY_ROLES: list[Literal["trap", "redflag", "shield", "verify"]] = [
 ]
 
 
-def _build_slide_html(
+def _build_slide_card_html(
     slide_number: int,
     total_slides: int,
     slide_text: str,
@@ -33,7 +37,7 @@ def _build_slide_html(
     branding: str,
     language: Literal["en", "hi"],
 ) -> str:
-    """Build self-contained HTML for an illustrated 1080x1080 carousel slide."""
+    """Build an isolated 1080x1080 slide card fragment for batched grid rendering."""
     is_first = slide_number == 1
     is_last = slide_number == total_slides
     theme = classify_scam_theme(scam_category, slide_text)
@@ -55,6 +59,8 @@ def _build_slide_html(
         text_color = "#f8fafc"
         muted_color = "#cbd5e1"
         border_color = "rgba(255,255,255,0.16)"
+        dot_color = "rgba(255,255,255,0.28)"
+        kicker_bg = "#991b1b"
         extra_block = f'<div class="swipe-pill">{html.escape(swipe_hint)}</div>'
         center_class = "hook-layout"
     elif is_last:
@@ -64,6 +70,8 @@ def _build_slide_html(
         text_color = "#ffffff"
         muted_color = "#cbd5e1"
         border_color = "rgba(255,255,255,0.18)"
+        dot_color = "rgba(255,255,255,0.28)"
+        kicker_bg = "#1e3a5f"
         extra_block = f'<div class="guidance-box">{html.escape(official_guidance)}</div>'
         center_class = "action-layout"
     else:
@@ -82,17 +90,20 @@ def _build_slide_html(
             "verify": "पहले पुष्टि करें",
         }
         kicker = role_titles_hi[role] if language == "hi" else role_titles_en[role]
-        # Alternate light crisp cards with dark navy cards for visual rhythm
         if slide_number % 2 == 0:
             bg = "#f8fafc"
             text_color = "#0f172a"
             muted_color = "#475569"
             border_color = "#cbd5e1"
+            dot_color = "#cbd5e1"
+            kicker_bg = "#1d4ed8"
         else:
             bg = "#0f172a"
             text_color = "#f8fafc"
             muted_color = "#cbd5e1"
             border_color = "rgba(255,255,255,0.16)"
+            dot_color = "rgba(255,255,255,0.28)"
+            kicker_bg = "#1e3a5f"
         extra_block = ""
         center_class = "story-layout"
 
@@ -101,6 +112,53 @@ def _build_slide_html(
         if language == "hi"
         else f"{slide_number} / {total_slides}"
     )
+    headline_sz = 62 if is_first else 58
+    style_vars = (
+        f"--card-bg: {bg}; --text-color: {text_color}; --muted-color: {muted_color}; "
+        f"--border-color: {border_color}; --dot-color: {dot_color}; "
+        f"--kicker-bg: {kicker_bg}; --headline-sz: {headline_sz}px;"
+    )
+
+    return f"""
+  <article class="slide-card" style="{style_vars}">
+    <div class="top-bar">
+      <span class="kicker">{html.escape(kicker)}</span>
+      <span class="counter">{html.escape(slide_badge)}</span>
+    </div>
+    <div class="{center_class}">
+      <div class="visual-row">{svg_graphic}</div>
+      <h1 class="headline">{html.escape(slide_text)}</h1>
+      {extra_block}
+    </div>
+    <div class="footer">
+      <div class="dots">{dots_html}</div>
+      <div class="brand">{html.escape(branding)}</div>
+    </div>
+  </article>"""
+
+
+def _build_carousel_sheet_html(
+    content: CarouselContent,
+    language: Literal["en", "hi"],
+    cols: int,
+    rows: int,
+) -> str:
+    """Build a single HTML sheet containing all 1080x1080 carousel slides in a grid."""
+    total = len(content.slides)
+    cards_html = "".join(
+        _build_slide_card_html(
+            slide_number=slide.slide_number,
+            total_slides=total,
+            slide_text=slide.text,
+            scam_category=content.scam_category,
+            official_guidance=content.official_guidance,
+            branding=content.branding,
+            language=language,
+        )
+        for slide in content.slides
+    )
+    sheet_w = cols * SLIDE_WIDTH
+    sheet_h = rows * SLIDE_HEIGHT
 
     return f"""<!doctype html>
 <html lang="{language}">
@@ -109,12 +167,21 @@ def _build_slide_html(
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
+    width: {sheet_w}px;
+    height: {sheet_h}px;
+    overflow: hidden;
+    background: #0f172a;
+    display: grid;
+    grid-template-columns: repeat({cols}, {SLIDE_WIDTH}px);
+    grid-template-rows: repeat({rows}, {SLIDE_HEIGHT}px);
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+  }}
+  .slide-card {{
     width: {SLIDE_WIDTH}px;
     height: {SLIDE_HEIGHT}px;
     overflow: hidden;
-    background: {bg};
-    color: {text_color};
-    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+    background: var(--card-bg);
+    color: var(--text-color);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -124,14 +191,14 @@ def _build_slide_html(
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 2px solid {border_color};
+    border-bottom: 2px solid var(--border-color);
     padding-bottom: 24px;
   }}
   .kicker {{
     display: inline-block;
     padding: 10px 20px;
     border-radius: 8px;
-    background: {"#991b1b" if is_first else ("#1d4ed8" if slide_number % 2 == 0 else "#1e3a5f")};
+    background: var(--kicker-bg);
     color: #ffffff;
     font-size: 20px;
     font-weight: 800;
@@ -140,7 +207,7 @@ def _build_slide_html(
   .counter {{
     font-size: 22px;
     font-weight: 700;
-    color: {muted_color};
+    color: var(--muted-color);
   }}
   .hook-layout, .story-layout, .action-layout {{
     display: flex;
@@ -156,7 +223,7 @@ def _build_slide_html(
     gap: 36px;
   }}
   .headline {{
-    font-size: {62 if is_first else 58}px;
+    font-size: var(--headline-sz);
     line-height: 1.24;
     font-weight: 800;
     letter-spacing: -0.01em;
@@ -187,7 +254,7 @@ def _build_slide_html(
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 2px solid {border_color};
+    border-top: 2px solid var(--border-color);
     padding-top: 24px;
   }}
   .dots {{
@@ -199,7 +266,7 @@ def _build_slide_html(
     width: 12px;
     height: 12px;
     border-radius: 999px;
-    background: {"#cbd5e1" if (not is_first and not is_last and slide_number % 2 == 0) else "rgba(255,255,255,0.28)"};
+    background: var(--dot-color);
   }}
   .dot.active {{
     width: 34px;
@@ -208,61 +275,37 @@ def _build_slide_html(
   .brand {{
     font-size: 22px;
     font-weight: 800;
-    color: {text_color};
+    color: var(--text-color);
     letter-spacing: 0.02em;
   }}
 </style>
 </head>
-<body>
-  <div class="top-bar">
-    <span class="kicker">{html.escape(kicker)}</span>
-    <span class="counter">{html.escape(slide_badge)}</span>
-  </div>
-
-  <div class="{center_class}">
-    <div class="visual-row">
-      {svg_graphic}
-    </div>
-    <h1 class="headline">{html.escape(slide_text)}</h1>
-    {extra_block}
-  </div>
-
-  <div class="footer">
-    <div class="dots">{dots_html}</div>
-    <div class="brand">{html.escape(branding)}</div>
-  </div>
-</body>
+<body>{cards_html}</body>
 </html>"""
 
 
-async def render_carousel_assets(
-    content: CarouselContent,
-    language: Literal["en", "hi"],
+def _split_and_zip_carousel(
+    sheet_path: Path,
+    slide_numbers: list[int],
+    cols: int,
     output_dir: Path,
 ) -> tuple[list[Path], Path]:
-    """Render all carousel slides to PNG files and bundle them into a ZIP file."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    total = len(content.slides)
+    """Slice rendered grid sheet into individual 1080x1080 slide PNGs and bundle ZIP."""
     slide_paths: list[Path] = []
-
-    for slide in content.slides:
-        slide_path = output_dir / f"slide_{slide.slide_number}.png"
-        slide_html = _build_slide_html(
-            slide_number=slide.slide_number,
-            total_slides=total,
-            slide_text=slide.text,
-            scam_category=content.scam_category,
-            official_guidance=content.official_guidance,
-            branding=content.branding,
-            language=language,
-        )
-        await render_html_to_png(
-            html_content=slide_html,
-            output_png=slide_path,
-            width=SLIDE_WIDTH,
-            height=SLIDE_HEIGHT,
-        )
-        slide_paths.append(slide_path)
+    with Image.open(sheet_path) as sheet_img:
+        rgb_sheet = sheet_img.convert("RGB")
+        for idx, slide_num in enumerate(slide_numbers):
+            col = idx % cols
+            row = idx // cols
+            box = (
+                col * SLIDE_WIDTH,
+                row * SLIDE_HEIGHT,
+                (col + 1) * SLIDE_WIDTH,
+                (row + 1) * SLIDE_HEIGHT,
+            )
+            slide_path = output_dir / f"slide_{slide_num}.png"
+            rgb_sheet.crop(box).save(slide_path, format="PNG")
+            slide_paths.append(slide_path)
 
     zip_path = output_dir / "carousel_slides.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -270,3 +313,34 @@ async def render_carousel_assets(
             zf.write(path, arcname=path.name)
 
     return slide_paths, zip_path
+
+
+async def render_carousel_assets(
+    content: CarouselContent,
+    language: Literal["en", "hi"],
+    output_dir: Path,
+) -> tuple[list[Path], Path]:
+    """Render all carousel slides in a single browser pass and bundle into a ZIP file."""
+    output_dir.mkdir(parents=True, exist_ok=True)
+    total = len(content.slides)
+    cols = min(total, 4)
+    rows = math.ceil(total / cols)
+    sheet_path = output_dir / "_slides_sheet.png"
+
+    try:
+        sheet_html = _build_carousel_sheet_html(content, language, cols=cols, rows=rows)
+        await render_html_to_png(
+            html_content=sheet_html,
+            output_png=sheet_path,
+            width=cols * SLIDE_WIDTH,
+            height=rows * SLIDE_HEIGHT,
+        )
+        return await asyncio.to_thread(
+            _split_and_zip_carousel,
+            sheet_path,
+            [s.slide_number for s in content.slides],
+            cols,
+            output_dir,
+        )
+    finally:
+        sheet_path.unlink(missing_ok=True)

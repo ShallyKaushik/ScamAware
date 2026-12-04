@@ -1,5 +1,6 @@
 """Upgraded Poster renderer: category-distinct layouts, SVG focal visuals, B&W-friendly contrast."""
 
+import asyncio
 import html
 from pathlib import Path
 from typing import Literal
@@ -309,14 +310,16 @@ async def render_poster_assets(
     png_html = _build_poster_html(content, language, for_pdf=False)
     pdf_html = _build_poster_html(content, language, for_pdf=True)
 
-    await render_html_to_png(
-        html_content=png_html,
-        output_png=png_path,
-        width=POSTER_WIDTH,
-        height=POSTER_HEIGHT,
-    )
-    await render_html_to_pdf(
-        html_content=pdf_html,
-        output_pdf=pdf_path,
+    await asyncio.gather(
+        render_html_to_png(
+            html_content=png_html,
+            output_png=png_path,
+            width=POSTER_WIDTH,
+            height=POSTER_HEIGHT,
+        ),
+        render_html_to_pdf(
+            html_content=pdf_html,
+            output_pdf=pdf_path,
+        ),
     )
     return png_path, pdf_path

@@ -2,6 +2,7 @@
 
 import asyncio
 import html
+import math
 import os
 import shutil
 import subprocess
@@ -66,7 +67,7 @@ def _scene_role_for_index(scene_number: int, total_scenes: int) -> str:
     return middle_roles[(scene_number - 2) % len(middle_roles)]
 
 
-def _build_scene_backdrop_html(
+def _build_scene_card_html(
     scene: ReelScene,
     total_scenes: int,
     scam_category: str,
@@ -75,7 +76,7 @@ def _build_scene_backdrop_html(
     branding: str,
     language: Literal["en", "hi"],
 ) -> str:
-    """Build dynamic 9:16 scene composition with SVG storytelling (caption overlaid kinetically)."""
+    """Build one 1080x1920 scene card fragment for batched grid rendering."""
     role = _scene_role_for_index(scene.scene_number, total_scenes)
     theme = classify_scam_theme(scam_category, opening_hook)
 
@@ -146,6 +147,39 @@ def _build_scene_backdrop_html(
           <div class="story-card">{html.escape(scene.visual_cue)}</div>
         </div>"""
 
+    return f"""
+  <article class="scene-card" style="background: {bg};">
+    <div class="top-bar">
+      <span class="badge">{html.escape(badge)}</span>
+      <span class="brand-top">{html.escape(branding)}</span>
+    </div>
+    {main_block}
+  </article>"""
+
+
+def _build_scenes_sheet_html(
+    content: ReelContent,
+    language: Literal["en", "hi"],
+    cols: int,
+    rows: int,
+) -> str:
+    """Build a single HTML sheet containing all 1080x1920 scenes in a grid."""
+    total_scenes = len(content.scenes)
+    cards_html = "".join(
+        _build_scene_card_html(
+            scene=scene,
+            total_scenes=total_scenes,
+            scam_category=content.scam_category,
+            opening_hook=content.opening_hook,
+            official_guidance=content.official_guidance,
+            branding=content.branding,
+            language=language,
+        )
+        for scene in content.scenes
+    )
+    sheet_w = cols * REEL_WIDTH
+    sheet_h = rows * REEL_HEIGHT
+
     return f"""<!doctype html>
 <html lang="{language}">
 <head>
@@ -153,12 +187,20 @@ def _build_scene_backdrop_html(
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
+    width: {sheet_w}px;
+    height: {sheet_h}px;
+    overflow: hidden;
+    background: #0f172a;
+    display: grid;
+    grid-template-columns: repeat({cols}, {REEL_WIDTH}px);
+    grid-template-rows: repeat({rows}, {REEL_HEIGHT}px);
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+  }}
+  .scene-card {{
     width: {REEL_WIDTH}px;
     height: {REEL_HEIGHT}px;
     overflow: hidden;
-    background: {bg};
     color: #f8fafc;
-    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -285,23 +327,24 @@ def _build_scene_backdrop_html(
   }}
 </style>
 </head>
-<body>
-  <div class="top-bar">
-    <span class="badge">{html.escape(badge)}</span>
-    <span class="brand-top">{html.escape(branding)}</span>
-  </div>
-  {main_block}
-</body>
+<body>{cards_html}</body>
 </html>"""
 
 
-def _build_kinetic_caption_html(
-    caption: str,
-    scene_number: int,
+def _build_captions_sheet_html(
+    scenes: list[ReelScene],
     language: Literal["en", "hi"],
 ) -> str:
-    """Build transparent RGBA kinetic caption banner to animate onto the scene."""
-    accent = "#dc2626" if scene_number == 1 else ("#059669" if scene_number >= 5 else "#2563eb")
+    """Build a single transparent vertical strip containing all kinetic captions."""
+    total = len(scenes)
+    cells: list[str] = []
+    for scene in scenes:
+        accent = "#dc2626" if scene.scene_number == 1 else ("#059669" if scene.scene_number >= 5 else "#2563eb")
+        cells.append(
+            f'<div class="cap-cell"><div class="pill" style="border-left: 14px solid {accent};">'
+            f'<div class="text">{html.escape(scene.caption)}</div></div></div>'
+        )
+    sheet_h = total * CAPTION_HEIGHT
     return f"""<!doctype html>
 <html lang="{language}">
 <head>
@@ -310,20 +353,27 @@ def _build_kinetic_caption_html(
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     width: {REEL_WIDTH}px;
+    height: {sheet_h}px;
+    overflow: hidden;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
+  }}
+  .cap-cell {{
+    width: {REEL_WIDTH}px;
     height: {CAPTION_HEIGHT}px;
     background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px 64px;
-    font-family: "Noto Sans Devanagari", "Noto Sans", "Lohit Devanagari", "Nirmala UI", "Segoe UI", "DejaVu Sans", system-ui, sans-serif;
   }}
   .pill {{
     width: 100%;
     background: #ffffff;
     color: #0f172a;
     border-radius: 22px;
-    border-left: 14px solid {accent};
     padding: 30px 38px;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
     text-align: center;
@@ -336,39 +386,59 @@ def _build_kinetic_caption_html(
   }}
 </style>
 </head>
-<body>
-  <div class="pill">
-    <div class="text">{html.escape(caption)}</div>
-  </div>
-</body>
+<body>{"".join(cells)}</body>
 </html>"""
 
 
-def _decorate_scene_with_pillow(
-    png_path: Path,
-    scene_index: int,
-    total_scenes: int,
-) -> None:
-    """Use Pillow to draw segmented scene progress bars along the top edge."""
-    with Image.open(png_path) as img:
-        canvas = img.convert("RGB")
-        if canvas.size != (REEL_WIDTH, REEL_HEIGHT):
-            canvas = canvas.resize((REEL_WIDTH, REEL_HEIGHT), Image.Resampling.LANCZOS)
+def _split_scenes_and_captions(
+    scenes_sheet: Path,
+    captions_sheet: Path,
+    scene_numbers: list[int],
+    cols: int,
+    output_dir: Path,
+) -> tuple[list[Path], list[Path]]:
+    """Slice scene grid and transparent caption strip into individual PNGs and draw progress bars."""
+    total_scenes = len(scene_numbers)
+    scene_pngs: list[Path] = []
+    caption_pngs: list[Path] = []
 
-    draw = ImageDraw.Draw(canvas)
     margin = 44
     gap = 12
     bar_y1, bar_y2 = 34, 46
     total_w = REEL_WIDTH - 2 * margin - gap * (total_scenes - 1)
     seg_w = total_w / total_scenes
 
-    for idx in range(total_scenes):
-        x1 = int(margin + idx * (seg_w + gap))
-        x2 = int(x1 + seg_w)
-        fill_color = (96, 165, 250) if idx < scene_index else (71, 85, 105)
-        draw.rounded_rectangle((x1, bar_y1, x2, bar_y2), radius=6, fill=fill_color)
+    with Image.open(scenes_sheet) as simg:
+        rgb_sheet = simg.convert("RGB")
+        for idx, snum in enumerate(scene_numbers):
+            col = idx % cols
+            row = idx // cols
+            box = (
+                col * REEL_WIDTH,
+                row * REEL_HEIGHT,
+                (col + 1) * REEL_WIDTH,
+                (row + 1) * REEL_HEIGHT,
+            )
+            canvas = rgb_sheet.crop(box)
+            draw = ImageDraw.Draw(canvas)
+            for b_idx in range(total_scenes):
+                x1 = int(margin + b_idx * (seg_w + gap))
+                x2 = int(x1 + seg_w)
+                fill_color = (96, 165, 250) if b_idx < snum else (71, 85, 105)
+                draw.rounded_rectangle((x1, bar_y1, x2, bar_y2), radius=6, fill=fill_color)
+            out_png = output_dir / f"_scene_{snum}.png"
+            canvas.save(out_png, format="PNG")
+            scene_pngs.append(out_png)
 
-    canvas.save(png_path, format="PNG")
+    with Image.open(captions_sheet) as cimg:
+        rgba_sheet = cimg.convert("RGBA")
+        for idx, snum in enumerate(scene_numbers):
+            box = (0, idx * CAPTION_HEIGHT, REEL_WIDTH, (idx + 1) * CAPTION_HEIGHT)
+            out_cap = output_dir / f"_caption_{snum}.png"
+            rgba_sheet.crop(box).save(out_cap, format="PNG")
+            caption_pngs.append(out_cap)
+
+    return scene_pngs, caption_pngs
 
 
 def _normalize_audio_segment(
@@ -452,8 +522,8 @@ def _render_animated_scene_clip(
     """Animate scene zoom + slide-up kinetic caption overlay at low memory."""
     frames = max(1, int(round(duration * REEL_FPS)))
     filter_complex = (
-        f"[0:v]scale=1280:2276:force_original_aspect_ratio=increase,"
-        f"crop=1280:2276,"
+        f"[0:v]scale=1160:2062:force_original_aspect_ratio=increase,"
+        f"crop=1160:2062,"
         f"zoompan=z='min(zoom+0.0004,1.035)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
         f"d={frames}:s={REEL_WIDTH}x{REEL_HEIGHT}:fps={REEL_FPS}[bg];"
         f"[1:v]format=rgba[cap];"
@@ -482,7 +552,9 @@ def _render_animated_scene_clip(
         "-c:v",
         "libx264",
         "-preset",
-        "veryfast",
+        "ultrafast",
+        "-crf",
+        "18",
         "-threads",
         "2",
         "-pix_fmt",
@@ -569,70 +641,57 @@ async def render_reel_assets(
     language: Literal["en", "hi"],
     output_dir: Path,
 ) -> tuple[Path, float, str]:
-    """Render a dynamic 9:16 MP4 reel with kinetic captions, SVG scenes, xfade, and TTS."""
+    """Render a dynamic 9:16 MP4 reel with batched browser sheets, concurrent FFmpeg, and TTS."""
     output_dir.mkdir(parents=True, exist_ok=True)
     ffmpeg_bin = resolve_ffmpeg_executable()
 
     temp_files: list[Path] = []
-    raw_wavs: list[Path] = []
-    raw_audio_durations: list[float] = []
-    scene_pngs: list[Path] = []
-    caption_pngs: list[Path] = []
-    tts_engine = "local-tts"
-
     try:
         total_scenes = len(content.scenes)
-        for scene in content.scenes:
-            raw_wav = output_dir / f"_scene_{scene.scene_number}_raw.wav"
-            scene_png = output_dir / f"_scene_{scene.scene_number}.png"
-            caption_png = output_dir / f"_caption_{scene.scene_number}.png"
-            temp_files.extend([raw_wav, scene_png, caption_png])
+        cols = min(total_scenes, 3)
+        rows = math.ceil(total_scenes / cols)
 
-            _, audio_dur, engine_name = await synthesize_speech_wav(
-                text=scene.voiceover,
-                language=language,
-                output_wav=raw_wav,
-            )
-            tts_engine = engine_name
-            raw_wavs.append(raw_wav)
-            raw_audio_durations.append(audio_dur)
+        scenes_sheet = output_dir / "_scenes_sheet.png"
+        captions_sheet = output_dir / "_captions_sheet.png"
+        raw_wavs = [output_dir / f"_scene_{s.scene_number}_raw.wav" for s in content.scenes]
+        temp_files.extend([scenes_sheet, captions_sheet, *raw_wavs])
 
-            scene_html = _build_scene_backdrop_html(
-                scene=scene,
-                total_scenes=total_scenes,
-                scam_category=content.scam_category,
-                opening_hook=content.opening_hook,
-                official_guidance=content.official_guidance,
-                branding=content.branding,
-                language=language,
-            )
-            await render_html_to_png(
-                html_content=scene_html,
-                output_png=scene_png,
+        scenes_html = _build_scenes_sheet_html(content, language, cols=cols, rows=rows)
+        captions_html = _build_captions_sheet_html(content.scenes, language)
+
+        tts_tasks = [
+            synthesize_speech_wav(text=scene.voiceover, language=language, output_wav=raw_wav)
+            for scene, raw_wav in zip(content.scenes, raw_wavs)
+        ]
+        tts_results, _, _ = await asyncio.gather(
+            asyncio.gather(*tts_tasks),
+            render_html_to_png(
+                html_content=scenes_html,
+                output_png=scenes_sheet,
+                width=cols * REEL_WIDTH,
+                height=rows * REEL_HEIGHT,
+            ),
+            render_html_to_png(
+                html_content=captions_html,
+                output_png=captions_sheet,
                 width=REEL_WIDTH,
-                height=REEL_HEIGHT,
-            )
-            await asyncio.to_thread(
-                _decorate_scene_with_pillow,
-                scene_png,
-                scene.scene_number,
-                total_scenes,
-            )
-            scene_pngs.append(scene_png)
-
-            cap_html = _build_kinetic_caption_html(
-                caption=scene.caption,
-                scene_number=scene.scene_number,
-                language=language,
-            )
-            await render_html_to_png(
-                html_content=cap_html,
-                output_png=caption_png,
-                width=REEL_WIDTH,
-                height=CAPTION_HEIGHT,
+                height=total_scenes * CAPTION_HEIGHT,
                 transparent=True,
-            )
-            caption_pngs.append(caption_png)
+            ),
+        )
+
+        raw_audio_durations = [dur for _, dur, _ in tts_results]
+        tts_engine = tts_results[0][2] if tts_results else "local-tts"
+
+        scene_pngs, caption_pngs = await asyncio.to_thread(
+            _split_scenes_and_captions,
+            scenes_sheet,
+            captions_sheet,
+            [s.scene_number for s in content.scenes],
+            cols,
+            output_dir,
+        )
+        temp_files.extend([*scene_pngs, *caption_pngs])
 
         scene_durations = [
             max(float(scene.duration_seconds), dur + 0.45)
@@ -654,36 +713,43 @@ async def render_reel_assets(
             scene_durations[-1] += MIN_REEL_SECONDS - total_duration
             total_duration = sum(scene_durations)
 
-        norm_wavs: list[Path] = []
-        scene_mp4s: list[Path] = []
-        for idx, (raw_wav, scene_png, cap_png, audio_dur) in enumerate(
-            zip(raw_wavs, scene_pngs, caption_pngs, scene_durations), start=1
-        ):
-            norm_wav = output_dir / f"_scene_{idx}_norm.wav"
-            scene_mp4 = output_dir / f"_scene_{idx}.mp4"
-            temp_files.extend([norm_wav, scene_mp4])
+        clip_sem = asyncio.Semaphore(3)
+        norm_wavs = [output_dir / f"_scene_{i}_norm.wav" for i in range(1, total_scenes + 1)]
+        scene_mp4s = [output_dir / f"_scene_{i}.mp4" for i in range(1, total_scenes + 1)]
+        temp_files.extend([*norm_wavs, *scene_mp4s])
 
-            await asyncio.to_thread(
-                _normalize_audio_segment,
-                ffmpeg_bin,
-                raw_wav,
-                norm_wav,
-                audio_dur,
-                tempo_factor,
-            )
-            norm_wavs.append(norm_wav)
-
-            # Extend non-final clips by TRANSITION_SECONDS so xfade overlaps cleanly with exact audio sync
+        async def _build_clip(idx: int, raw_wav: Path, s_png: Path, c_png: Path, audio_dur: float) -> None:
+            norm_wav = norm_wavs[idx - 1]
+            scene_mp4 = scene_mp4s[idx - 1]
             clip_dur = audio_dur + (TRANSITION_SECONDS if idx < total_scenes else 0.0)
-            await asyncio.to_thread(
-                _render_animated_scene_clip,
-                ffmpeg_bin,
-                scene_png,
-                cap_png,
-                clip_dur,
-                scene_mp4,
-            )
-            scene_mp4s.append(scene_mp4)
+            async with clip_sem:
+                await asyncio.gather(
+                    asyncio.to_thread(
+                        _normalize_audio_segment,
+                        ffmpeg_bin,
+                        raw_wav,
+                        norm_wav,
+                        audio_dur,
+                        tempo_factor,
+                    ),
+                    asyncio.to_thread(
+                        _render_animated_scene_clip,
+                        ffmpeg_bin,
+                        s_png,
+                        c_png,
+                        clip_dur,
+                        scene_mp4,
+                    ),
+                )
+
+        await asyncio.gather(
+            *[
+                _build_clip(idx, raw_wav, s_png, c_png, audio_dur)
+                for idx, (raw_wav, s_png, c_png, audio_dur) in enumerate(
+                    zip(raw_wavs, scene_pngs, caption_pngs, scene_durations), start=1
+                )
+            ]
+        )
 
         full_audio = output_dir / "_full_voiceover.wav"
         temp_files.append(full_audio)

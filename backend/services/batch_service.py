@@ -40,7 +40,7 @@ COMBINATIONS: list[tuple[Literal["carousel", "poster", "reel"], Literal["en", "h
     ("reel", "hi"),
 ]
 
-GEMINI_SEMAPHORE = asyncio.Semaphore(3)
+GEMINI_SEMAPHORE = asyncio.Semaphore(6)
 RENDER_SEMAPHORE = asyncio.Semaphore(2)
 
 _BATCHES_BY_ID: dict[str, BatchGenerateStatusResponse] = {}
