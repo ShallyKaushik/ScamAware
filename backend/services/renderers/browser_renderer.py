@@ -12,8 +12,8 @@ class MediaRenderError(RuntimeError):
     """Raised when local media rendering (Browser/FFmpeg/TTS) fails."""
 
 
-# Bound concurrent headless browser spawns to avoid CPU/profile contention.
-BROWSER_SEMAPHORE = asyncio.Semaphore(2)
+# Bound concurrent headless browser spawns to prevent 512MB OOM / CPU contention on Render.
+BROWSER_SEMAPHORE = asyncio.Semaphore(1)
 
 
 def resolve_browser_executable() -> str:
@@ -85,6 +85,7 @@ async def _render_with_browser(
             "--disable-sync",
             "--disable-default-apps",
             "--mute-audio",
+            "--renderer-process-limit=1",
             f"--user-data-dir={profile_dir}",
             *extra_args,
             file_uri,

@@ -556,7 +556,7 @@ def _render_animated_scene_clip(
         "-crf",
         "18",
         "-threads",
-        "2",
+        "1",
         "-pix_fmt",
         "yuv420p",
         str(output_mp4),
@@ -616,7 +616,7 @@ def _xfade_and_mux_reel(
         "-preset",
         "veryfast",
         "-threads",
-        "2",
+        "1",
         "-pix_fmt",
         "yuv420p",
         "-c:a",
@@ -713,7 +713,7 @@ async def render_reel_assets(
             scene_durations[-1] += MIN_REEL_SECONDS - total_duration
             total_duration = sum(scene_durations)
 
-        clip_sem = asyncio.Semaphore(3)
+        clip_sem = asyncio.Semaphore(1)
         norm_wavs = [output_dir / f"_scene_{i}_norm.wav" for i in range(1, total_scenes + 1)]
         scene_mp4s = [output_dir / f"_scene_{i}.mp4" for i in range(1, total_scenes + 1)]
         temp_files.extend([*norm_wavs, *scene_mp4s])

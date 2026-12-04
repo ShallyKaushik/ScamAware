@@ -139,13 +139,19 @@ export async function getBatchStatus(batchId) {
   try {
     response = await fetch(`${baseUrl}/api/batch/${batchId}`);
   } catch {
-    throw new Error(
+    const err = new Error(
       `Lost connection to the ScamAware backend at ${baseUrl}.`
     );
+    err.retryable = true;
+    throw err;
   }
 
   if (!response.ok) {
-    throw new Error(await parseErrorResponse(response));
+    const err = new Error(await parseErrorResponse(response));
+    if (response.status >= 500) {
+      err.retryable = true;
+    }
+    throw err;
   }
 
   return response.json();

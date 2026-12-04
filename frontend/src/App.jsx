@@ -39,17 +39,27 @@ export default function App() {
   useEffect(() => () => stopPolling(), []);
 
   const pollBatchUntilDone = (batchId, runId) => {
+    let consecutiveFailures = 0;
     const step = async () => {
       if (activeRunIdRef.current !== runId) return;
       try {
         const status = await getBatchStatus(batchId);
         if (activeRunIdRef.current !== runId) return;
+        consecutiveFailures = 0;
         setBatchState(status);
         if (status.status === "running") {
-          pollTimerRef.current = setTimeout(step, 900);
+          pollTimerRef.current = setTimeout(step, 1000);
         }
       } catch (err) {
         if (activeRunIdRef.current !== runId) return;
+        consecutiveFailures += 1;
+        if (err?.retryable && consecutiveFailures <= 5) {
+          pollTimerRef.current = setTimeout(
+            step,
+            Math.min(5000, 1200 * consecutiveFailures)
+          );
+          return;
+        }
         setBatchState((prev) =>
           prev && prev.status === "running"
             ? { ...prev, status: "failed" }
