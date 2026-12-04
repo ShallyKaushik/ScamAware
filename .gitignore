@@ -29,3 +29,9 @@ tmp/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Frontend build & dependencies
+node_modules/
+frontend/dist/
+frontend/.vite/
+
