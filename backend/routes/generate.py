@@ -7,6 +7,6 @@ router = APIRouter(prefix="/api", tags=["Awareness Content"])
 
 
 @router.post("/generate", response_model=GenerateResponse)
-def generate_content(payload: GenerateRequest) -> GenerateResponse:
-    """Validate parameters and generate awareness content (placeholder)."""
-    return generate_awareness_content(payload)
+async def generate_content(payload: GenerateRequest) -> GenerateResponse:
+    """Generate English or Hindi awareness content from a scam analysis result."""
+    return await generate_awareness_content(payload)
