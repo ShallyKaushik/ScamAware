@@ -1,10 +1,11 @@
-"""Service coordinating text, image OCR, and URL input processing."""
+"""Service coordinating text, image OCR, URL processing, and Gemini analysis."""
 
 from typing import Any, Literal
 
 from fastapi import UploadFile
 
 from models.analyze import AnalyzeResponse
+from services.gemini_service import analyze_with_gemini
 from services.ocr_service import extract_text_from_image
 from services.url_service import fetch_article_text
 from utils.privacy import mask_sensitive_data
@@ -72,7 +73,7 @@ async def analyze_input(
     url: str | None = None,
     file: UploadFile | None = None,
 ) -> AnalyzeResponse:
-    """Process text, image, or URL input, mask PII, and return placeholder analysis."""
+    """Process input, mask PII, and analyze with Gemini (or rule-based fallback)."""
     if input_type == "text":
         raw_text, source_metadata = await _process_text_input(text)
     elif input_type == "image":
@@ -86,19 +87,24 @@ async def analyze_input(
         )
 
     mask_result = mask_sensitive_data(raw_text)
+    analysis, analysis_source, fallback_reason = await analyze_with_gemini(
+        masked_text=mask_result.masked_text,
+        input_type=input_type,
+    )
 
     return AnalyzeResponse(
-        status="processed",
+        status="completed" if analysis_source == "gemini" else "fallback",
+        analysis_source=analysis_source,
+        fallback_reason=fallback_reason,
         input_type=input_type,
         processed_text=mask_result.masked_text,
         character_count=len(mask_result.masked_text),
         privacy_masked=bool(mask_result.masked_categories),
         masked_fields=mask_result.masked_categories,
         source_metadata=source_metadata,
-        risk_level="pending",
-        summary=(
-            "Input processed and privacy-masked successfully. "
-            "Scam analysis model is not integrated yet."
-        ),
-        indicators=[],
+        scam_category=analysis.scam_category,
+        risk_level=analysis.risk_level,
+        indicators=analysis.indicators,
+        explanation=analysis.explanation,
+        recommended_actions=analysis.recommended_actions,
     )

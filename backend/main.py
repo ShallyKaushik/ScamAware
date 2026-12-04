@@ -1,6 +1,12 @@
+from pathlib import Path
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+
+# Load backend/.env before importing routes/services
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from routes import analyze_router, generate_router
 from services.ocr_service import OCRUnavailableError
