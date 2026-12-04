@@ -1,0 +1,51 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "reel",
+  "content": {
+    "format": "reel",
+    "duration_seconds": 35,
+    "opening_hook": "Wait! Is your bank account really suspended, or is this panic-driven text a total scam?",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "duration_seconds": 6,
+        "visual_cue": "Close-up of a smartphone screen showing a flashy, alarming SMS claiming bank account suspension.",
+        "voiceover": "Got an urgent text saying your bank account is suspended and demanding immediate KYC verification?",
+        "caption": "URGENT TEXT? Stop and think!"
+      },
+      {
+        "scene_number": 2,
+        "duration_seconds": 6,
+        "visual_cue": "Zoom in on a suspicious short-link inside the fake SMS with a warning overlay.",
+        "voiceover": "Don't fall for it! Scammers use panic and fake links to steal your credentials.",
+        "caption": "Fake links steal your data!"
+      },
+      {
+        "scene_number": 3,
+        "duration_seconds": 6,
+        "visual_cue": "A hand typing OTP numbers into a rogue phishing website while a red warning alert flashes.",
+        "voiceover": "Never click unknown links or share confidential OTPs and passwords with anyone.",
+        "caption": "Never share your OTP!"
+      },
+      {
+        "scene_number": 4,
+        "duration_seconds": 6,
+        "visual_cue": "User opening an official banking app securely on their phone to check actual account status.",
+        "voiceover": "Always check your account status using only your bank's official app or verified website.",
+        "caption": "Use official apps only"
+      },
+      {
+        "scene_number": 5,
+        "duration_seconds": 11,
+        "visual_cue": "Clear text screen displaying helpline numbers and cyber safety reporting portals with EnfoldAI logo.",
+        "voiceover": "Report cyber fraud at cybercrime.gov.in or call 1930. Report scam SMS on Chakshu via Sanchar Saathi. Stay safe with ScamAware by EnfoldAI.",
+        "caption": "Call 1930 | cybercrime.gov.in"
+      }
+    ],
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

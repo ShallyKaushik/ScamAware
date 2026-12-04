@@ -1,0 +1,31 @@
+{
+  "status": "completed",
+  "analysis_source": "gemini",
+  "fallback_reason": null,
+  "input_type": "text",
+  "processed_text": "URGENT BANK ALERT: Your savings Account No [ACCOUNT_NUMBER] is temporarily suspended due to pending KYC! Verify your identity within 12 hours at http://kyc-update-alert.example/verify or call [PHONE]. Share OTP received on your phone to avoid permanent closure.",
+  "character_count": 261,
+  "privacy_masked": true,
+  "masked_fields": [
+    "phone",
+    "account_number"
+  ],
+  "source_metadata": {
+    "source": "direct_text"
+  },
+  "scam_category": "Phishing",
+  "risk_level": "High",
+  "indicators": [
+    "Urgent language threatening account suspension",
+    "Demand to verify KYC via an unverified external link",
+    "Request to share a confidential OTP over phone or web",
+    "Impersonation of a banking institution"
+  ],
+  "explanation": "This message is a classic phishing scam designed to create panic by claiming your bank account is suspended. The scammers want to trick you into clicking a malicious link and sharing sensitive credentials or OTPs so they can access your funds.",
+  "recommended_actions": [
+    "Do not click on the provided link or call the listed phone number",
+    "Never share your OTP or banking passwords with anyone",
+    "Log in to your bank using only their official app or website to check your account status",
+    "Report the message as spam to your carrier or messaging platform"
+  ]
+}

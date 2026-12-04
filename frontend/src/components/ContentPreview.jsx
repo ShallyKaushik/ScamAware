@@ -1,16 +1,5 @@
-import { useState } from "react";
-import {
-  Check,
-  Copy,
-  Download,
-  FileText,
-  Film,
-  Image as ImageIcon,
-  LayoutGrid,
-  Loader2,
-  Megaphone,
-  RefreshCw,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Copy, Download, Loader2, RefreshCw } from "lucide-react";
 
 function formatCopyText(generated) {
   const { content, format } = generated;
@@ -37,16 +26,53 @@ function downloadUrl(url) {
   return `${url}?download=1`;
 }
 
+const ITEM_ORDER = [
+  { key: "carousel_en", format: "carousel", language: "en", label: "EN Carousel" },
+  { key: "carousel_hi", format: "carousel", language: "hi", label: "HI Carousel" },
+  { key: "poster_en", format: "poster", language: "en", label: "EN Poster" },
+  { key: "poster_hi", format: "poster", language: "hi", label: "HI Poster" },
+  { key: "reel_en", format: "reel", language: "en", label: "EN Reel" },
+  { key: "reel_hi", format: "reel", language: "hi", label: "HI Reel" },
+];
+
 export default function ContentPreview({
-  generated,
-  renderedAssets,
-  isGeneratingContent,
-  isRenderingVisuals,
-  renderStatusMessage,
-  renderError,
-  onRetryRender,
+  batchState,
+  format,
+  language,
+  onSelectSlot,
+  onRegenerate,
+  isAnalyzing,
 }) {
   const [copied, setCopied] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const videoRef = useRef(null);
+  const initializedVideoUrlRef = useRef(null);
+
+  const activeKey = `${format}_${language}`;
+  const activeItem = batchState?.items?.[activeKey] || null;
+  const generated = activeItem?.generated || null;
+  const renderedAssets = activeItem?.rendered || null;
+  const videoUrl = renderedAssets?.video_url || null;
+
+  useEffect(() => {
+    setVideoReady(false);
+    initializedVideoUrlRef.current = null;
+  }, [videoUrl]);
+
+  const handleVideoLoadedData = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    setVideoReady(true);
+    if (
+      videoUrl &&
+      initializedVideoUrlRef.current !== videoUrl &&
+      el.currentTime < 0.5 &&
+      el.duration > 0.7
+    ) {
+      initializedVideoUrlRef.current = videoUrl;
+      el.currentTime = 0.6;
+    }
+  };
 
   const handleCopy = async () => {
     if (!generated) return;
@@ -55,78 +81,127 @@ export default function ContentPreview({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard may be unavailable in restricted contexts
+      // Clipboard unavailable
     }
   };
 
-  if (isGeneratingContent) {
+  if (isAnalyzing) {
     return (
       <section
-        aria-label="Content generation loading"
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        aria-label="Waiting for scam analysis"
+        className="rounded-lg border border-slate-200 bg-white p-6"
       >
-        <div className="flex items-center gap-3 text-sm font-medium text-indigo-700">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-[#0f2942]">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>{renderStatusMessage || "Generating multilingual content..."}</span>
-        </div>
-        <div className="mt-4 animate-pulse space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="aspect-square rounded-xl bg-slate-100" />
-            <div className="aspect-square rounded-xl bg-slate-100" />
-            <div className="aspect-square rounded-xl bg-slate-100" />
-          </div>
+          <span>Analyzing input before generating awareness assets...</span>
         </div>
       </section>
     );
   }
 
-  if (!generated) {
+  if (!batchState) {
     return (
       <section
-        aria-label="Generated visual preview placeholder"
-        className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center"
+        aria-label="Awareness output placeholder"
+        className="rounded-lg border border-slate-200 bg-white p-6"
       >
-        <LayoutGrid
-          className="mx-auto mb-3 h-9 w-9 text-slate-400"
-          aria-hidden="true"
-        />
-        <h3 className="text-base font-semibold text-slate-800">
-          Generated Visual Preview
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Awareness Output
+        </p>
+        <h3 className="mt-1 text-base font-semibold text-slate-900">
+          No Material Generated Yet
         </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-          Once analysis completes, pick English or Hindi and choose Carousel
-          (PNG + ZIP), Poster (PNG + A4 PDF), or Reel (9:16 MP4 with voiceover),
-          then click <span className="font-medium text-slate-700">Generate</span>.
+        <p className="mt-1.5 max-w-xl text-sm text-slate-600">
+          Click{" "}
+          <span className="font-medium text-slate-800">
+            Analyze &amp; Build All
+          </span>{" "}
+          to automatically generate and cache English and Hindi Carousels,
+          Posters, and Reels in one workflow.
         </p>
       </section>
     );
   }
 
-  const { content, format, language, generation_source, fallback_reason } =
-    generated;
+  const formatLabel = format.charAt(0).toUpperCase() + format.slice(1);
+  const itemStatus = activeItem?.status || "pending";
+  const isItemLoading =
+    itemStatus === "pending" ||
+    itemStatus === "generating" ||
+    itemStatus === "rendering";
 
   return (
     <section
       aria-label="Generated awareness visuals"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
     >
-      {/* Header & Download Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold capitalize text-indigo-800 ring-1 ring-inset ring-indigo-200">
-            {format === "carousel" && <LayoutGrid className="h-3.5 w-3.5" />}
-            {format === "poster" && <Megaphone className="h-3.5 w-3.5" />}
-            {format === "reel" && <Film className="h-3.5 w-3.5" />}
-            {format}
-          </span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-            {language === "hi" ? "Hindi (हिन्दी)" : "English"}
-          </span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
-            {generation_source === "gemini"
-              ? "Gemini AI"
-              : "Rule-Based Fallback"}
-          </span>
+      {/* Batch Progress & Quick Slot Bar */}
+      <div className="border-b border-slate-200 bg-slate-50 px-5 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-700">
+            {batchState.status === "running" && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1d4ed8]" />
+            )}
+            <span>
+              {batchState.status === "running"
+                ? `Building all 6 awareness outputs (${batchState.completed_count}/${batchState.total_count} ready)...`
+                : batchState.cached
+                  ? `Loaded from cache (${batchState.completed_count}/${batchState.total_count} ready)`
+                  : `All outputs processed (${batchState.completed_count}/${batchState.total_count} ready${
+                      batchState.failed_count > 0
+                        ? `, ${batchState.failed_count} failed`
+                        : ""
+                    })`}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ITEM_ORDER.map((slot) => {
+              const st = batchState.items?.[slot.key]?.status || "pending";
+              const isSelected = slot.key === activeKey;
+              let dotClass = "bg-slate-300";
+              if (st === "completed") dotClass = "bg-emerald-600";
+              else if (st === "failed") dotClass = "bg-red-600";
+              else if (st === "generating" || st === "rendering")
+                dotClass = "bg-[#1d4ed8] animate-pulse";
+
+              return (
+                <button
+                  key={slot.key}
+                  type="button"
+                  onClick={() => onSelectSlot(slot.format, slot.language)}
+                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-[11px] font-medium transition-colors ${
+                    isSelected
+                      ? "border-[#1d4ed8] bg-white font-semibold text-slate-900"
+                      : "border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300 hover:text-slate-900"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
+                  <span>{slot.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Selected Format Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Awareness Output
+          </p>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3 className="text-base font-bold text-slate-900">
+              {formatLabel} · {language === "hi" ? "Hindi (हिन्दी)" : "English"}
+            </h3>
+            {generated && (
+              <span className="text-xs text-slate-500">
+                {generated.generation_source === "gemini"
+                  ? "Generated with Gemini AI"
+                  : "Rule-Based Fallback"}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -134,9 +209,9 @@ export default function ContentPreview({
             <a
               href={downloadUrl(renderedAssets.zip_url)}
               download="carousel_slides.zip"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0f2942] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#163a5c]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Download ZIP</span>
             </a>
           )}
@@ -146,17 +221,17 @@ export default function ContentPreview({
               <a
                 href={downloadUrl(renderedAssets.png_url)}
                 download="poster.png"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#0f2942] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#163a5c]"
               >
-                <ImageIcon className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Download PNG</span>
               </a>
               <a
                 href={downloadUrl(renderedAssets.pdf_url)}
                 download="poster.pdf"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1e40af]"
               >
-                <FileText className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Download A4 PDF</span>
               </a>
             </>
@@ -166,101 +241,114 @@ export default function ContentPreview({
             <a
               href={downloadUrl(renderedAssets.video_url)}
               download="reel.mp4"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#0f2942] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#163a5c]"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Download MP4</span>
             </a>
           )}
 
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy Text</span>
-              </>
-            )}
-          </button>
+          {generated && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8]"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy Text</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
-      {generation_source === "rule_based_fallback" && fallback_reason && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-          <span className="font-semibold">Fallback template used:</span>{" "}
-          {fallback_reason}
+      {generated?.generation_source === "rule_based_fallback" &&
+        generated.fallback_reason && (
+          <div className="border-b border-amber-200 bg-amber-50/70 px-5 py-2.5 text-xs text-amber-950 sm:px-6">
+            <span className="font-semibold">Rule-based fallback template:</span>{" "}
+            {generated.fallback_reason}
+          </div>
+        )}
+
+      {/* Active Slot Loading */}
+      {isItemLoading && (
+        <div className="p-5 sm:p-6">
+          <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+              <Loader2 className="h-4 w-4 animate-spin text-[#1d4ed8]" />
+              <span>
+                {itemStatus === "generating"
+                  ? `Writing ${language === "hi" ? "Hindi" : "English"} ${formatLabel} content...`
+                  : itemStatus === "rendering"
+                    ? `Rendering ${formatLabel} downloadable assets...`
+                    : `Queued ${formatLabel} (${language.toUpperCase()})...`}
+              </span>
+            </div>
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded bg-slate-200">
+              <div className="h-full w-2/3 animate-pulse rounded bg-[#1d4ed8]" />
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Visual Rendering Progress */}
-      {isRenderingVisuals && (
-        <div className="mt-5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
-          <div className="flex items-center gap-3 text-sm font-medium text-indigo-900">
-            <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
-            <span>
-              {renderStatusMessage || "Rendering downloadable visual assets..."}
-            </span>
-          </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-indigo-100">
-            <div className="h-full w-2/3 animate-pulse rounded-full bg-indigo-600" />
-          </div>
-        </div>
-      )}
-
-      {/* Render Error with Retry */}
-      {renderError && !isRenderingVisuals && (
-        <div
-          role="alert"
-          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900"
-        >
-          <span>
-            <strong className="font-semibold">Visual render failed:</strong>{" "}
-            {renderError}
-          </span>
-          <button
-            type="button"
-            onClick={onRetryRender}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-800 hover:bg-red-100"
+      {/* Active Slot Error */}
+      {itemStatus === "failed" && (
+        <div className="p-5 sm:p-6">
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900"
           >
-            <RefreshCw className="h-3 w-3" />
-            <span>Retry Render</span>
-          </button>
+            <span className="min-w-0 flex-1 break-words">
+              <strong className="font-semibold">
+                {formatLabel} ({language.toUpperCase()}) failed:
+              </strong>{" "}
+              {activeItem?.error || "Rendering failed."}
+            </span>
+            <button
+              type="button"
+              onClick={onRegenerate}
+              className="inline-flex items-center gap-1.5 rounded border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-800 hover:bg-red-100"
+            >
+              <RefreshCw className="h-3 w-3" />
+              <span>Regenerate All</span>
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Actual Rendered Visuals */}
-      {!isRenderingVisuals && renderedAssets && (
-        <div className="mt-5">
+      {/* Active Slot Rendered Visual */}
+      {itemStatus === "completed" && renderedAssets && (
+        <div className="p-5 sm:p-6">
           {renderedAssets.format === "carousel" && (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {renderedAssets.slide_urls.map((slideUrl, idx) => (
                 <div
                   key={slideUrl}
-                  className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-900 shadow-sm"
+                  className="overflow-hidden rounded-md border border-slate-200 bg-white"
                 >
                   <img
                     src={slideUrl}
                     alt={`Carousel slide ${idx + 1}`}
-                    className="aspect-square w-full object-cover"
+                    className="aspect-square w-full bg-slate-100 object-cover"
                   />
-                  <div className="flex items-center justify-between bg-white px-3 py-2 text-xs">
-                    <span className="font-semibold text-slate-700">
+                  <div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-xs">
+                    <span className="font-medium text-slate-700">
                       Slide {idx + 1}
                     </span>
                     <a
                       href={downloadUrl(slideUrl)}
                       download={`slide_${idx + 1}.png`}
-                      className="font-semibold text-indigo-600 hover:text-indigo-700"
+                      className="font-semibold text-[#1d4ed8] hover:underline"
                     >
-                      PNG
+                      Download PNG
                     </a>
                   </div>
                 </div>
@@ -269,54 +357,65 @@ export default function ContentPreview({
           )}
 
           {renderedAssets.format === "poster" && (
-            <div className="flex justify-center rounded-2xl border border-slate-200 bg-slate-100 p-4">
+            <div className="flex justify-center rounded-md border border-slate-200 bg-slate-100 p-4 sm:p-6">
               <img
                 src={renderedAssets.png_url}
                 alt="Generated ScamAware poster"
-                className="max-h-[620px] w-auto rounded-xl border border-slate-200 bg-white shadow-md"
+                className="max-h-[620px] w-auto rounded border border-slate-300 bg-white shadow-sm"
               />
             </div>
           )}
 
           {renderedAssets.format === "reel" && (
-            <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-950 p-4 text-white">
-              <video
-                controls
-                playsInline
-                src={renderedAssets.video_url}
-                className="max-h-[580px] w-auto rounded-xl bg-black shadow-lg"
-              />
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-3 text-xs text-slate-300">
+            <div className="flex flex-col items-center rounded-md border border-slate-200 bg-slate-100 p-4 sm:p-6">
+              <div className="relative flex justify-center">
+                {!videoReady && (
+                  <div className="absolute inset-0 flex items-center justify-center rounded bg-slate-200/80 text-xs font-medium text-slate-700">
+                    Loading video preview...
+                  </div>
+                )}
+                <video
+                  ref={videoRef}
+                  key={renderedAssets.video_url}
+                  controls
+                  playsInline
+                  preload="auto"
+                  onLoadedData={handleVideoLoadedData}
+                  src={`${renderedAssets.video_url}#t=0.5`}
+                  className="aspect-[9/16] max-h-[560px] w-auto rounded border border-slate-300 bg-slate-900 shadow-sm"
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-600">
                 <span>
                   Duration:{" "}
-                  <strong className="text-white">
+                  <strong className="font-semibold text-slate-900">
                     {renderedAssets.duration_seconds}s
                   </strong>
                 </span>
-                <span>•</span>
                 <span>
-                  TTS:{" "}
-                  <strong className="text-white">
+                  Voiceover:{" "}
+                  <strong className="font-semibold text-slate-900">
                     {renderedAssets.tts_engine}
                   </strong>
                 </span>
-                <span>•</span>
-                <span>Vertical 9:16 (1080×1920 MP4)</span>
+                <span>Format: 1080×1920 (9:16 MP4)</span>
               </div>
             </div>
           )}
         </div>
       )}
 
-      {/* Collapsible Structured Script / Source Details */}
-      <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <summary className="cursor-pointer text-xs font-semibold text-slate-700">
-          View structured {format} copy &amp; guidance
-        </summary>
-        <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-slate-700">
-          {formatCopyText(generated)}
-        </pre>
-      </details>
+      {/* Structured Copy Drawer */}
+      {generated && (
+        <details className="border-t border-slate-200 bg-slate-50/70 px-5 py-3 sm:px-6">
+          <summary className="cursor-pointer text-xs font-medium text-slate-700 hover:text-slate-900">
+            View structured {format} copy &amp; official cyber-safety guidance
+          </summary>
+          <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-slate-600">
+            {formatCopyText(generated)}
+          </pre>
+        </details>
+      )}
     </section>
   );
 }

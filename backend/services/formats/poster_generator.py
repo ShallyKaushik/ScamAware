@@ -28,6 +28,7 @@ def _build_fallback_poster(
     """Create a structured static poster fallback in English or Hindi."""
     if language == "hi":
         return PosterContent(
+            scam_category=analysis.scam_category,
             headline=f"सावधान! {analysis.scam_category} का खतरा ({analysis.risk_level} जोखिम)",
             warning_signs=[
                 "तुरंत पैसे, फीस या UPI ट्रांसफर की मांग करना।",
@@ -50,6 +51,7 @@ def _build_fallback_poster(
         else "Stop, do not pay or share details, and verify through an official channel."
     )
     return PosterContent(
+        scam_category=analysis.scam_category,
         headline=f"Scam Alert: Watch Out for {analysis.scam_category} ({analysis.risk_level} Risk)",
         warning_signs=signs if len(signs) >= 2 else signs + ["Verify unexpected requests independently."],
         safety_action=action,
@@ -75,6 +77,7 @@ async def generate_poster(
         temperature=0.3,
     )
     if result is not None:
+        result.scam_category = analysis.scam_category
         return result, "gemini", None
 
     return _build_fallback_poster(analysis, language), "rule_based_fallback", reason

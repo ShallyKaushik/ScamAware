@@ -13,13 +13,16 @@ from services.gemini_service import call_gemini_structured
 
 REEL_SYSTEM_INSTRUCTION = (
     "You are a short-video scriptwriter for ScamAware by EnfoldAI. "
-    "Generate a 15 to 45 second reel script in the requested language with 5 to 6 scenes. "
-    "Include: 'duration_seconds' (15-45), a strong 'opening_hook', and 5 to 6 'scenes' "
-    "where each scene has 'scene_number', 'duration_seconds', 'visual_cue', 'voiceover', "
-    "and matching on-screen 'caption'. "
-    "The final scene and 'official_guidance' MUST end with verified cyber-safety "
-    "guidance (1930, cybercrime.gov.in, and Chakshu on Sanchar Saathi where relevant) "
-    "plus EnfoldAI branding. Never invent other phone numbers or URLs."
+    "Generate a punchy 15 to 45 second Instagram Reel script in the requested language with 5 to 6 scenes. "
+    "Structure the storytelling arc clearly across the scenes: "
+    "Scene 1: strong visual hook within the first 2 seconds; "
+    "Scene 2: show how the scam trap works; "
+    "Scene 3: highlight key red flags/indicators; "
+    "Scene 4: clear 'never do this' protection rule; "
+    "Scene 5-6: memorable safety takeaway + official reporting (1930, cybercrime.gov.in, "
+    "and Chakshu on Sanchar Saathi where relevant) plus EnfoldAI branding. "
+    "Keep each 'caption' short and punchy (3-7 words) for kinetic on-screen display, "
+    "and keep 'voiceover' conversational and natural. Never invent other numbers or URLs."
 )
 
 
@@ -68,6 +71,7 @@ def _build_fallback_reel(
             ),
         ]
         return ReelContent(
+            scam_category=analysis.scam_category,
             duration_seconds=30,
             opening_hook=hook,
             scenes=scenes,
@@ -114,6 +118,7 @@ def _build_fallback_reel(
         ),
     ]
     return ReelContent(
+        scam_category=analysis.scam_category,
         duration_seconds=30,
         opening_hook=hook,
         scenes=scenes,
@@ -139,6 +144,7 @@ async def generate_reel(
         temperature=0.35,
     )
     if result is not None:
+        result.scam_category = analysis.scam_category
         return result, "gemini", None
 
     return _build_fallback_reel(analysis, language), "rule_based_fallback", reason

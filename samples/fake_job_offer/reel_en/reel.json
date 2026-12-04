@@ -1,0 +1,51 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "reel",
+  "content": {
+    "format": "reel",
+    "duration_seconds": 35,
+    "opening_hook": "Received an urgent text promising high daily earnings for part-time work? Watch out, it is a trap!",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "duration_seconds": 6,
+        "visual_cue": "Show a smartphone screen displaying a message saying Urgent HR Alert with promises of massive daily income.",
+        "voiceover": "Got an urgent HR alert promising unrealistically high daily earnings? Stop before you click.",
+        "caption": "Urgent HR Alert! Too good to be true?"
+      },
+      {
+        "scene_number": 2,
+        "duration_seconds": 6,
+        "visual_cue": "Close up on a message asking for an upfront registration fee via UPI.",
+        "voiceover": "They ask for a small registration fee upfront to secure the job. Legitimate companies never do this!",
+        "caption": "They demand an upfront registration fee!"
+      },
+      {
+        "scene_number": 3,
+        "duration_seconds": 6,
+        "visual_cue": "Show a hand tapping a red cross over a UPI payment screen.",
+        "voiceover": "Do not pay any money or share your financial details. This is an advance-fee job scam.",
+        "caption": "Never pay money for a job offer!"
+      },
+      {
+        "scene_number": 4,
+        "duration_seconds": 7,
+        "visual_cue": "Demonstrate blocking a contact and reporting a spam number on a smartphone.",
+        "voiceover": "Immediately cease all communication, block the number, email, and reported UPI ID.",
+        "caption": "Block and report the fraudster instantly."
+      },
+      {
+        "scene_number": 5,
+        "duration_seconds": 10,
+        "visual_cue": "Display text overlay with official helplines and ScamAware by EnfoldAI branding.",
+        "voiceover": "Report cyber fraud at 1930 or cybercrime.gov.in. Report fraud calls on Chakshu via Sanchar Saathi. Stay safe with ScamAware by EnfoldAI.",
+        "caption": "Call 1930 | cybercrime.gov.in | Chakshu on Sanchar Saathi"
+      }
+    ],
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "status": "completed",
+  "analysis_source": "gemini",
+  "fallback_reason": null,
+  "input_type": "text",
+  "processed_text": "Urgent HR Alert! You have been selected for a work-from-home part-time job earning Rs 3,500 daily. Pay Rs 499 registration fee immediately to UPI ID [UPI_ID] or Bank Account No [ACCOUNT_NUMBER]. Contact [PHONE] or email [EMAIL].",
+  "character_count": 228,
+  "privacy_masked": true,
+  "masked_fields": [
+    "email",
+    "upi_id",
+    "phone",
+    "account_number"
+  ],
+  "source_metadata": {
+    "source": "direct_text"
+  },
+  "scam_category": "Fake Job Offer",
+  "risk_level": "High",
+  "indicators": [
+    "Demands an upfront registration fee to secure a job",
+    "Promises unrealistically high daily earnings for part-time work",
+    "Creates a false sense of urgency using terms like 'Urgent HR Alert!'"
+  ],
+  "explanation": "This is a classic advance-fee job scam. Legitimate employers never ask candidates to pay money upfront for registration, training, or materials in order to secure employment. The promise of high daily earnings for minimal work is a common tactic used by fraudsters to lure victims.",
+  "recommended_actions": [
+    "Do not pay any money or share financial details.",
+    "Cease all communication with the sender.",
+    "Block the phone number, email address, and reported UPI ID."
+  ]
+}

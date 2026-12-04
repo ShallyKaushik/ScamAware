@@ -1,4 +1,4 @@
-"""Poster renderer: converts PosterContent JSON to PNG and A4 PDF."""
+"""Upgraded Poster renderer: category-distinct layouts, SVG focal visuals, B&W-friendly contrast."""
 
 import html
 from pathlib import Path
@@ -6,9 +6,37 @@ from typing import Literal
 
 from models.generate import PosterContent
 from services.renderers.browser_renderer import render_html_to_pdf, render_html_to_png
+from services.renderers.visual_assets import classify_scam_theme, get_category_svg
 
 POSTER_WIDTH = 1080
 POSTER_HEIGHT = 1350
+
+THEME_STYLES = {
+    "job": {
+        "hero_bg": "#0f2942",
+        "accent": "#b45309",
+        "accent_soft": "#fffbeb",
+        "layout": "split-hero",
+    },
+    "phishing": {
+        "hero_bg": "#111827",
+        "accent": "#1d4ed8",
+        "accent_soft": "#eff6ff",
+        "layout": "bulletin",
+    },
+    "payment": {
+        "hero_bg": "#0f172a",
+        "accent": "#047857",
+        "accent_soft": "#ecfdf5",
+        "layout": "band-grid",
+    },
+    "general": {
+        "hero_bg": "#0f2942",
+        "accent": "#991b1b",
+        "accent_soft": "#fef2f2",
+        "layout": "bulletin",
+    },
+}
 
 
 def _build_poster_html(
@@ -16,18 +44,23 @@ def _build_poster_html(
     language: Literal["en", "hi"],
     for_pdf: bool = False,
 ) -> str:
-    """Build self-contained high-contrast HTML for PNG or A4 PDF poster."""
+    """Build category-aware, print-ready HTML for PNG or A4 PDF poster."""
+    theme_key = classify_scam_theme(content.scam_category, content.headline)
+    style = THEME_STYLES[theme_key]
+    svg_size = 155 if for_pdf else 195
+    focal_svg = get_category_svg(theme_key, size=svg_size)
+
     kicker = (
-        "जन साइबर सुरक्षा चेतावनी"
+        "जन साइबर सुरक्षा सलाह"
         if language == "hi"
-        else "PUBLIC CYBER-SAFETY ALERT"
+        else "PUBLIC CYBER-SAFETY ADVISORY"
     )
-    signs_heading = "चेतावनी के संकेत" if language == "hi" else "WARNING SIGNS"
-    action_heading = "सुरक्षा कदम" if language == "hi" else "RECOMMENDED SAFE ACTION"
+    signs_heading = "चेतावनी के संकेत" if language == "hi" else "WARNING SIGNS TO WATCH FOR"
+    action_heading = "तुरंत क्या करें" if language == "hi" else "WHAT TO DO RIGHT NOW"
     guidance_heading = (
         "आधिकारिक रिपोर्टिंग सहायता"
         if language == "hi"
-        else "OFFICIAL CYBER-SAFETY GUIDANCE"
+        else "OFFICIAL CYBER-SAFETY REPORTING"
     )
 
     signs_items = "".join(
@@ -41,18 +74,31 @@ def _build_poster_html(
 
     if for_pdf:
         page_rule = "@page { size: A4 portrait; margin: 0; }"
-        body_dimensions = "width: 210mm; min-height: 297mm; padding: 14mm;"
-        headline_size = "26pt"
-        text_size = "12.5pt"
-        pad_card = "16pt 18pt"
+        body_dims = "width: 210mm; min-height: 297mm; padding: 13mm;"
+        headline_sz = "25pt"
+        sign_sz = "11.8pt"
+        action_sz = "12.5pt"
+        guidance_sz = "10.5pt"
+        pad = "15pt 18pt"
+        gap = "12pt"
     else:
         page_rule = ""
-        body_dimensions = (
-            f"width: {POSTER_WIDTH}px; height: {POSTER_HEIGHT}px; padding: 48px;"
-        )
-        headline_size = "46px"
-        text_size = "24px"
-        pad_card = "28px 32px"
+        body_dims = f"width: {POSTER_WIDTH}px; height: {POSTER_HEIGHT}px; padding: 44px;"
+        headline_sz = "44px"
+        sign_sz = "22px"
+        action_sz = "24px"
+        guidance_sz = "18px"
+        pad = "26px 30px"
+        gap = "20px"
+
+    layout = style["layout"]
+
+    if layout == "split-hero":
+        body_grid_css = "display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px;"
+    else:
+        body_grid_css = "display: flex; flex-direction: column; gap: 18px;"
+
+    hero_direction = "row-reverse" if layout == "band-grid" else "row"
 
     return f"""<!doctype html>
 <html lang="{language}">
@@ -68,51 +114,69 @@ def _build_poster_html(
     print-color-adjust: exact;
   }}
   body {{
-    {body_dimensions}
-    background: #f1f5f9;
+    {body_dims}
+    background: #ffffff;
     color: #0f172a;
     font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 20px;
+    gap: {gap};
     overflow: hidden;
   }}
   .hero {{
-    background: linear-gradient(135deg, #991b1b 0%, #312e81 65%, #0f172a 100%);
+    background: {style["hero_bg"]};
     color: #ffffff;
-    border-radius: 22px;
-    padding: {pad_card};
-    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+    border: 3px solid #0f172a;
+    border-radius: 14px;
+    padding: {pad};
+    display: flex;
+    flex-direction: {hero_direction};
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }}
+  .hero-copy {{
+    flex: 1;
+  }}
+  .hero-art {{
+    flex-shrink: 0;
   }}
   .kicker {{
     display: inline-block;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    margin-bottom: 14px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    background: {style["accent"]};
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    margin-bottom: 12px;
   }}
   .headline {{
-    font-size: {headline_size};
-    line-height: 1.24;
+    font-size: {headline_sz};
+    line-height: 1.18;
     font-weight: 800;
+    letter-spacing: -0.015em;
+  }}
+  .middle-grid {{
+    {body_grid_css}
+    flex: 1;
   }}
   .card {{
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 20px;
-    padding: {pad_card};
+    background: #f8fafc;
+    border: 2px solid #334155;
+    border-radius: 12px;
+    padding: {pad};
   }}
   .section-label {{
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    color: #b45309;
+    letter-spacing: 0.09em;
+    color: {style["accent"]};
     margin-bottom: 14px;
+    border-bottom: 2px solid #cbd5e1;
+    padding-bottom: 8px;
   }}
   ul {{
     list-style: none;
@@ -123,92 +187,101 @@ def _build_poster_html(
   li {{
     display: flex;
     align-items: flex-start;
-    gap: 14px;
-    font-size: {text_size};
+    gap: 12px;
+    font-size: {sign_sz};
     line-height: 1.38;
-    color: #1e293b;
-    font-weight: 500;
+    color: #0f172a;
+    font-weight: 600;
   }}
   .num {{
     flex-shrink: 0;
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #f59e0b;
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: #0f172a;
+    color: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 16px;
+    font-size: 15px;
   }}
   .action-box {{
-    background: #ecfdf5;
-    border: 2px solid #10b981;
-    border-radius: 20px;
-    padding: {pad_card};
+    background: {style["accent_soft"]};
+    border: 3px solid #0f172a;
+    border-left: 12px solid {style["accent"]};
+    border-radius: 12px;
+    padding: {pad};
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }}
   .action-label {{
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    color: #047857;
-    margin-bottom: 8px;
+    letter-spacing: 0.09em;
+    color: {style["accent"]};
+    margin-bottom: 10px;
   }}
   .action-text {{
-    font-size: {text_size};
-    line-height: 1.4;
-    font-weight: 700;
-    color: #064e3b;
+    font-size: {action_sz};
+    line-height: 1.38;
+    font-weight: 800;
+    color: #0f172a;
   }}
   .footer {{
     background: #0f172a;
     color: #f8fafc;
-    border-radius: 20px;
-    padding: {pad_card};
+    border: 2px solid #0f172a;
+    border-radius: 12px;
+    padding: {pad};
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }}
   .guidance-label {{
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.09em;
     color: #93c5fd;
   }}
   .guidance-text {{
-    font-size: 18px;
+    font-size: {guidance_sz};
     line-height: 1.42;
-    color: #e2e8f0;
+    color: #ffffff;
     font-weight: 500;
   }}
   .brand-row {{
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
     padding-top: 10px;
-    font-size: 16px;
-    font-weight: 700;
-    color: #c7d2fe;
+    font-size: 15px;
+    font-weight: 800;
+    color: #e2e8f0;
   }}
 </style>
 </head>
 <body>
   <div class="hero">
-    <div class="kicker">{html.escape(kicker)}</div>
-    <h1 class="headline">{html.escape(content.headline)}</h1>
+    <div class="hero-copy">
+      <div class="kicker">{html.escape(kicker)}</div>
+      <h1 class="headline">{html.escape(content.headline)}</h1>
+    </div>
+    <div class="hero-art">{focal_svg}</div>
   </div>
 
-  <div class="card">
-    <div class="section-label">{html.escape(signs_heading)}</div>
-    <ul>{signs_items}</ul>
-  </div>
+  <div class="middle-grid">
+    <div class="card">
+      <div class="section-label">{html.escape(signs_heading)}</div>
+      <ul>{signs_items}</ul>
+    </div>
 
-  <div class="action-box">
-    <div class="action-label">{html.escape(action_heading)}</div>
-    <p class="action-text">{html.escape(content.safety_action)}</p>
+    <div class="action-box">
+      <div class="action-label">{html.escape(action_heading)}</div>
+      <p class="action-text">{html.escape(content.safety_action)}</p>
+    </div>
   </div>
 
   <div class="footer">

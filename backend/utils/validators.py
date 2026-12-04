@@ -102,32 +102,74 @@ def validate_image_metadata(
         )
 
 
-def validate_public_url(raw_url: str) -> str:
-    """Validate URL format, scheme, and ensure target resolves to a public IP."""
-    url = clean_text(raw_url)
-    if not url:
-        raise InputValidationError("url cannot be empty.", status_code=422)
+def _is_public_ip(ip_str: str) -> bool:
+    """Return True only if an IP string is globally routable and non-private."""
+    clean_ip = ip_str.split("%", 1)[0]
+    ip_obj = ipaddress.ip_address(clean_ip)
+    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped:
+        ip_obj = ip_obj.ipv4_mapped
+    return (
+        ip_obj.is_global
+        and not ip_obj.is_private
+        and not ip_obj.is_loopback
+        and not ip_obj.is_link_local
+        and not ip_obj.is_multicast
+        and not ip_obj.is_reserved
+        and not ip_obj.is_unspecified
+    )
 
-    parsed = urlparse(url)
-    if parsed.scheme.lower() not in {"http", "https"}:
+
+def _resolve_hostname_ips(hostname: str, port: int) -> list[str]:
+    """Resolve hostname to IP strings, falling back to IPv4 if AF_UNSPEC fails."""
+    try:
+        entries = socket.getaddrinfo(
+            hostname, port, family=socket.AF_UNSPEC, type=socket.SOCK_STREAM
+        )
+    except socket.gaierror:
+        entries = socket.getaddrinfo(
+            hostname, port, family=socket.AF_INET, type=socket.SOCK_STREAM
+        )
+    return [entry[4][0] for entry in entries if entry[4]]
+
+
+def validate_public_url(raw_url: str) -> str:
+    """Validate URL format, scheme, and ensure target resolves to public IPs only."""
+    url = clean_text(raw_url).strip("<>\"'")
+    if not url:
         raise InputValidationError(
-            "Only http and https URLs are allowed.",
-            status_code=422,
+            "Enter a valid public HTTP/HTTPS URL.", status_code=422
         )
 
-    if not parsed.netloc or not parsed.hostname:
-        raise InputValidationError("Invalid URL format.", status_code=422)
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise InputValidationError(
+            "Enter a valid public HTTP/HTTPS URL.", status_code=422
+        ) from exc
+
+    scheme = parsed.scheme.lower()
+    if scheme not in {"http", "https"} or not parsed.netloc or not parsed.hostname:
+        raise InputValidationError(
+            "Enter a valid public HTTP/HTTPS URL.",
+            status_code=422,
+        )
 
     if parsed.username or parsed.password:
         raise InputValidationError(
-            "URLs with embedded credentials are not allowed.",
+            "Enter a valid public HTTP/HTTPS URL without embedded credentials.",
             status_code=422,
         )
 
-    hostname = parsed.hostname.lower()
-    if hostname == "localhost" or hostname.endswith((".local", ".internal")):
+    hostname = parsed.hostname.lower().rstrip(".")
+    if not hostname:
         raise InputValidationError(
-            "Local or internal hostnames are not allowed.",
+            "Enter a valid public HTTP/HTTPS URL.", status_code=422
+        )
+
+    if hostname == "localhost" or hostname.endswith((".local", ".internal", ".localhost")):
+        raise InputValidationError(
+            "Local or private network URLs are not allowed.",
             status_code=400,
         )
 
@@ -138,21 +180,60 @@ def validate_public_url(raw_url: str) -> str:
             status_code=400,
         )
 
+    # Check literal IP addresses before DNS lookup
     try:
-        addr_info = socket.getaddrinfo(hostname, None)
+        if not _is_public_ip(hostname):
+            raise InputValidationError(
+                "Local or private network URLs are not allowed.",
+                status_code=400,
+            )
+        return url
+    except InputValidationError:
+        raise
+    except ValueError:
+        pass
+
+    # Encode internationalized domains (IDNA) and verify basic label structure
+    try:
+        ascii_host = hostname.encode("idna").decode("ascii")
+    except UnicodeError as exc:
+        raise InputValidationError(
+            "Enter a valid public HTTP/HTTPS URL.", status_code=422
+        ) from exc
+
+    if "." not in ascii_host:
+        raise InputValidationError(
+            "Enter a valid public HTTP/HTTPS URL.", status_code=422
+        )
+
+    resolved_port = port or (443 if scheme == "https" else 80)
+    try:
+        ips = _resolve_hostname_ips(ascii_host, resolved_port)
     except socket.gaierror as exc:
         raise InputValidationError(
-            f"Could not resolve hostname '{hostname}'.",
+            "Domain could not be found.",
             status_code=400,
         ) from exc
 
-    for entry in addr_info:
-        ip_str = entry[4][0]
-        ip_obj = ipaddress.ip_address(ip_str)
-        if not ip_obj.is_global:
+    if not ips:
+        raise InputValidationError(
+            "Domain could not be found.",
+            status_code=400,
+        )
+
+    for ip_str in ips:
+        try:
+            if not _is_public_ip(ip_str):
+                raise InputValidationError(
+                    "Local or private network URLs are not allowed.",
+                    status_code=400,
+                )
+        except InputValidationError:
+            raise
+        except ValueError as exc:
             raise InputValidationError(
-                "URLs resolving to private or non-public IP addresses are not allowed.",
+                "Domain could not be found.",
                 status_code=400,
-            )
+            ) from exc
 
     return url

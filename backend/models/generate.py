@@ -42,6 +42,7 @@ class CarouselContent(BaseModel):
     """Structured Instagram carousel content (5-8 slides)."""
 
     format: Literal["carousel"] = "carousel"
+    scam_category: str = ""
     slides: list[CarouselSlide] = Field(..., min_length=5, max_length=8)
     official_guidance: str = Field(..., min_length=10)
     branding: str = Field(..., min_length=3)
@@ -58,6 +59,7 @@ class PosterContent(BaseModel):
     """Structured static awareness poster content."""
 
     format: Literal["poster"] = "poster"
+    scam_category: str = ""
     headline: str = Field(..., min_length=5)
     warning_signs: list[str] = Field(..., min_length=2, max_length=6)
     safety_action: str = Field(..., min_length=5)
@@ -86,6 +88,7 @@ class ReelContent(BaseModel):
     """Structured short video reel script (15-45s, 5-6 scenes)."""
 
     format: Literal["reel"] = "reel"
+    scam_category: str = ""
     duration_seconds: int = Field(..., ge=15, le=45)
     opening_hook: str = Field(..., min_length=5)
     scenes: list[ReelScene] = Field(..., min_length=5, max_length=6)

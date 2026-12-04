@@ -1,0 +1,51 @@
+{
+  "status": "fallback",
+  "generation_source": "rule_based_fallback",
+  "fallback_reason": "Gemini API service is currently unavailable.",
+  "language": "hi",
+  "format": "reel",
+  "content": {
+    "format": "reel",
+    "duration_seconds": 30,
+    "opening_hook": "रुकिए! क्या आपको भी UPI Fraud का ऐसा मैसेज आया है?",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "duration_seconds": 5,
+        "visual_cue": "फोन स्क्रीन पर संदिग्ध मैसेज पॉप-अप दिखाते हुए।",
+        "voiceover": "रुकिए! क्या आपको भी UPI Fraud का ऐसा मैसेज आया है?",
+        "caption": "रुकिए! क्या यह असली है या स्कैम?"
+      },
+      {
+        "scene_number": 2,
+        "duration_seconds": 6,
+        "visual_cue": "स्क्रीन पर लाल चेतावनी आइकन के साथ हाइलाइट।",
+        "voiceover": "यह UPI Fraud का संकेत हो सकता है, जहां जल्दी करने का दबाव बनाया जाता है।",
+        "caption": "UPI Fraud: लाल संकेतों को पहचानें"
+      },
+      {
+        "scene_number": 3,
+        "duration_seconds": 6,
+        "visual_cue": "OTP और UPI भुगतान स्क्रीन पर क्रॉस चिह्न।",
+        "voiceover": "कभी भी अनजान लिंक न खोलें और न ही फीस, OTP या UPI पिन साझा करें।",
+        "caption": "लिंक, फीस और OTP से दूर रहें"
+      },
+      {
+        "scene_number": 4,
+        "duration_seconds": 6,
+        "visual_cue": "आधिकारिक वेबसाइट या ऐप खोलते हुए व्यक्ति।",
+        "voiceover": "किसी भी दावे की पुष्टि केवल कंपनी की आधिकारिक वेबसाइट या ऐप से ही करें।",
+        "caption": "हमेशा आधिकारिक स्रोत से जांच करें"
+      },
+      {
+        "scene_number": 5,
+        "duration_seconds": 7,
+        "visual_cue": "1930, cybercrime.gov.in, Chakshu और EnfoldAI का बैज दिखाते हुए।",
+        "voiceover": "धोखाधड़ी होने पर 1930 पर कॉल करें या cybercrime.gov.in और संचार साथी के चक्षु पोर्टल पर रिपोर्ट करें। EnfoldAI द्वारा ScamAware।",
+        "caption": "रिपोर्ट: 1930 | cybercrime.gov.in | Chakshu | EnfoldAI"
+      }
+    ],
+    "official_guidance": "साइबर या वित्तीय धोखाधड़ी के लिए 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें। संदिग्ध कॉल, SMS या WhatsApp की शिकायत संचार साथी (Sanchar Saathi) पर चक्षु (Chakshu) के जरिए करें।",
+    "branding": "EnfoldAI द्वारा ScamAware"
+  }
+}

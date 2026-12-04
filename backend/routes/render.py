@@ -1,5 +1,8 @@
 """API routes for rendering visual assets (Carousel PNG/ZIP, Poster PNG/PDF, Reel MP4)."""
 
+import os
+import shutil
+import time
 import uuid
 from pathlib import Path
 
@@ -21,6 +24,7 @@ from services.renderers import (
 )
 
 GENERATED_ROOT = Path(__file__).resolve().parent.parent / "generated"
+MAX_JOB_AGE_SECONDS = 24 * 60 * 60  # 24 hours
 
 MEDIA_TYPES = {
     ".png": "image/png",
@@ -32,16 +36,39 @@ MEDIA_TYPES = {
 router = APIRouter(prefix="/api/render", tags=["Visual Rendering"])
 
 
+def resolve_base_url(request: Request) -> str:
+    """Resolve public base URL for generated asset links (proxy-safe)."""
+    configured = (os.getenv("PUBLIC_BASE_URL") or "").strip().rstrip("/")
+    if configured:
+        return configured
+    return str(request.base_url).rstrip("/")
+
+
+def cleanup_expired_jobs() -> None:
+    """Remove generated job directories older than MAX_JOB_AGE_SECONDS."""
+    if not GENERATED_ROOT.is_dir():
+        return
+    cutoff = time.time() - MAX_JOB_AGE_SECONDS
+    for entry in GENERATED_ROOT.iterdir():
+        if not entry.is_dir():
+            continue
+        try:
+            if entry.stat().st_mtime < cutoff:
+                shutil.rmtree(entry, ignore_errors=True)
+        except OSError:
+            continue
+
+
 def _create_job_dir() -> tuple[str, Path]:
+    cleanup_expired_jobs()
     job_id = str(uuid.uuid4())
     job_dir = GENERATED_ROOT / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
     return job_id, job_dir
 
 
-def _build_file_url(request: Request, job_id: str, filename: str) -> str:
-    base = str(request.base_url).rstrip("/")
-    return f"{base}/api/render/files/{job_id}/{filename}"
+def _build_file_url(base_url: str, job_id: str, filename: str) -> str:
+    return f"{base_url}/api/render/files/{job_id}/{filename}"
 
 
 @router.post("/carousel", response_model=RenderCarouselResponse)
@@ -50,6 +77,7 @@ async def render_carousel(
     request: Request,
 ) -> RenderCarouselResponse:
     """Render carousel slides to PNG images and a downloadable ZIP archive."""
+    base_url = resolve_base_url(request)
     job_id, job_dir = _create_job_dir()
     slide_paths, zip_path = await render_carousel_assets(
         content=payload.content,
@@ -58,8 +86,8 @@ async def render_carousel(
     )
     return RenderCarouselResponse(
         job_id=job_id,
-        slide_urls=[_build_file_url(request, job_id, p.name) for p in slide_paths],
-        zip_url=_build_file_url(request, job_id, zip_path.name),
+        slide_urls=[_build_file_url(base_url, job_id, p.name) for p in slide_paths],
+        zip_url=_build_file_url(base_url, job_id, zip_path.name),
     )
 
 
@@ -69,6 +97,7 @@ async def render_poster(
     request: Request,
 ) -> RenderPosterResponse:
     """Render static awareness poster to PNG and A4 PDF."""
+    base_url = resolve_base_url(request)
     job_id, job_dir = _create_job_dir()
     png_path, pdf_path = await render_poster_assets(
         content=payload.content,
@@ -77,8 +106,8 @@ async def render_poster(
     )
     return RenderPosterResponse(
         job_id=job_id,
-        png_url=_build_file_url(request, job_id, png_path.name),
-        pdf_url=_build_file_url(request, job_id, pdf_path.name),
+        png_url=_build_file_url(base_url, job_id, png_path.name),
+        pdf_url=_build_file_url(base_url, job_id, pdf_path.name),
     )
 
 
@@ -88,6 +117,7 @@ async def render_reel(
     request: Request,
 ) -> RenderReelResponse:
     """Render reel script to a 9:16 vertical MP4 with local TTS and captions."""
+    base_url = resolve_base_url(request)
     job_id, job_dir = _create_job_dir()
     mp4_path, duration_seconds, tts_engine = await render_reel_assets(
         content=payload.content,
@@ -96,7 +126,7 @@ async def render_reel(
     )
     return RenderReelResponse(
         job_id=job_id,
-        video_url=_build_file_url(request, job_id, mp4_path.name),
+        video_url=_build_file_url(base_url, job_id, mp4_path.name),
         duration_seconds=duration_seconds,
         tts_engine=tts_engine,
     )

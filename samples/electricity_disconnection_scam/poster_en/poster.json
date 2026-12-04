@@ -1,0 +1,20 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "poster",
+  "content": {
+    "format": "poster",
+    "headline": "Beware of Urgent UPI Bill Payment Scams!",
+    "warning_signs": [
+      "Urgent threats of immediate service disconnection.",
+      "Demand for immediate payment to a personal or arbitrary UPI ID.",
+      "Artificial time pressure like FINAL NOTICE or tonight at 9:30 PM.",
+      "Request to contact a direct phone number instead of official billing channels."
+    ],
+    "safety_action": "Do not pay via the provided UPI ID, do not call the suspicious number, and verify your actual billing status directly through the official utility provider app.",
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

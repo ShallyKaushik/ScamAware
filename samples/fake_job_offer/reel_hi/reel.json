@@ -1,0 +1,58 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "hi",
+  "format": "reel",
+  "content": {
+    "format": "reel",
+    "duration_seconds": 35,
+    "opening_hook": "क्या आपको भी घर बैठे रोजाना मोटी कमाई वाला फर्जी जॉब ऑफर आया है?",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "duration_seconds": 6,
+        "visual_cue": "स्क्रीन पर 'Urgent HR Alert! Part-time job earn 5000 daily' वाला संदेश दिखाई देता है और एक व्यक्ति चौंकता है।",
+        "voiceover": "जरूरी चेतावनी! क्या आपको भी अर्जेंट जॉब का मैसेज आया है जिसमें रोज हजारों कमाने का वादा है?",
+        "caption": "अर्जेंट जॉब ऑफर अलर्ट!"
+      },
+      {
+        "scene_number": 2,
+        "duration_seconds": 6,
+        "visual_cue": "चैट विंडो में कोई व्यक्ति जॉब के लिए रजिस्ट्रेशन फीस तुरंत भेजने की मांग कर रहा है।",
+        "voiceover": "सावधान रहें! स्कैमर्स नौकरी पक्की करने के नाम पर पहले रजिस्ट्रेशन फीस मांगते हैं।",
+        "caption": "रजिस्ट्रेशन फीस मांग रहे हैं?"
+      },
+      {
+        "scene_number": 3,
+        "duration_seconds": 6,
+        "visual_cue": "एक व्यक्ति अपने फोन पर मना करते हुए 'Blocked' का बटन दबाता है।",
+        "voiceover": "याद रखें, असली कंपनियां कभी भी नौकरी के लिए पैसे नहीं मांगतीं।",
+        "caption": "असली कंपनियां पैसे नहीं मांगतीं"
+      },
+      {
+        "scene_number": 4,
+        "duration_seconds": 6,
+        "visual_cue": "स्क्रीन पर बड़े अक्षरों में 'DO NOT PAY' लिखा हुआ आता है।",
+        "voiceover": "कोई पैसा न दें, तुरंत बात बंद करें और ऐसे नंबर और यूपीआई आईडी को ब्लॉक करें।",
+        "caption": "तुरंत ब्लॉक करें"
+      },
+      {
+        "scene_number": 5,
+        "duration_seconds": 6,
+        "visual_cue": "स्क्रीन पर 1930 और cybercrime.gov.in का लोगो दिखाई देता है।",
+        "voiceover": "साइबर फ्रॉड होने पर तुरंत 1930 डायल करें या cybercrime.gov.in पर रिपोर्ट करें।",
+        "caption": "1930 पर कॉल करें"
+      },
+      {
+        "scene_number": 6,
+        "duration_seconds": 5,
+        "visual_cue": "संचार साथी ऐप और चक्षु पोर्टल का लोगो, साथ ही EnfoldAI का ब्रांडिंग टेक्स्ट।",
+        "voiceover": "संदिग्ध मैसेज की शिकायत संचार साथी के चक्षु पोर्टल पर करें। सुरक्षित रहें।",
+        "caption": "चक्षु पर रिपोर्ट करें"
+      }
+    ],
+    "official_guidance": "साइबर या वित्तीय धोखाधड़ी के लिए 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें। संदिग्ध कॉल, SMS या WhatsApp की शिकायत संचार साथी (Sanchar Saathi) पर चक्षु (Chakshu) के जरिए करें।",
+    "branding": "EnfoldAI द्वारा ScamAware"
+  }
+}

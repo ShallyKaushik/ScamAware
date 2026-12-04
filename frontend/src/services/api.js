@@ -1,5 +1,6 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 async function parseErrorResponse(response) {
   try {
@@ -24,13 +25,33 @@ async function parseErrorResponse(response) {
   return `Request failed with status ${response.status}.`;
 }
 
-export async function checkBackendHealth() {
+async function postJson(path, body, unreachableMessage) {
+  let response;
   try {
-    const response = await fetch(`${API_BASE_URL}/`);
-    return response.ok;
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
   } catch {
-    return false;
+    throw new Error(unreachableMessage);
   }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorResponse(response));
+  }
+
+  return response.json();
+}
+
+function serializeAnalysisPayload(analysis) {
+  return {
+    scam_category: analysis.scam_category,
+    risk_level: analysis.risk_level,
+    indicators: analysis.indicators ?? [],
+    explanation: analysis.explanation,
+    recommended_actions: analysis.recommended_actions ?? [],
+  };
 }
 
 export async function analyzeScamInput({ inputType, text, url, file }) {
@@ -65,53 +86,46 @@ export async function analyzeScamInput({ inputType, text, url, file }) {
 }
 
 export async function generateAwarenessContent({ analysis, language, format }) {
-  const payload = {
-    analysis: {
-      scam_category: analysis.scam_category,
-      risk_level: analysis.risk_level,
-      indicators: analysis.indicators ?? [],
-      explanation: analysis.explanation,
-      recommended_actions: analysis.recommended_actions ?? [],
+  return postJson(
+    "/api/generate",
+    {
+      analysis: serializeAnalysisPayload(analysis),
+      language,
+      format,
     },
-    language,
-    format,
-  };
-
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}/api/generate`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    throw new Error(
-      `Unable to reach the ScamAware backend at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
-    );
-  }
-
-  if (!response.ok) {
-    throw new Error(await parseErrorResponse(response));
-  }
-
-  return response.json();
+    `Unable to reach the ScamAware backend at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+  );
 }
 
 export async function renderVisualAssets({ format, language, content }) {
+  return postJson(
+    `/api/render/${format}`,
+    { language, content },
+    `Unable to reach the rendering service at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+  );
+}
+
+export async function startBatchGeneration({
+  analysis,
+  forceRegenerate = false,
+}) {
+  return postJson(
+    "/api/batch/generate",
+    {
+      analysis: serializeAnalysisPayload(analysis),
+      force_regenerate: forceRegenerate,
+    },
+    `Unable to reach the batch generation service at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+  );
+}
+
+export async function getBatchStatus(batchId) {
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/render/${format}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ language, content }),
-    });
+    response = await fetch(`${API_BASE_URL}/api/batch/${batchId}`);
   } catch {
     throw new Error(
-      `Unable to reach the rendering service at ${API_BASE_URL}. Please ensure the FastAPI server is running.`
+      `Lost connection to the ScamAware backend at ${API_BASE_URL}.`
     );
   }
 

@@ -1,52 +1,38 @@
-import { ShieldCheck } from "lucide-react";
+import { Shield } from "lucide-react";
 
-export default function Navbar({ backendOnline }) {
+export default function Navbar() {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-lg font-bold tracking-tight text-slate-900">
-                ScamAware
-              </span>
-              <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-                by EnfoldAI
-              </span>
-            </div>
-            <p className="hidden text-xs text-slate-500 sm:block">
-              AI Scam Analysis &amp; Multilingual Awareness Studio
-            </p>
-          </div>
-        </div>
+    <header className="border-b border-slate-200 bg-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <a
+          href="#top"
+          className="flex items-center gap-2.5 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0f2942] text-white">
+            <Shield className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+            ScamAware
+          </span>
+        </a>
 
-        <div className="flex items-center gap-3">
-          <div
-            className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-            title="FastAPI backend connection status"
+        <nav
+          aria-label="Primary navigation"
+          className="flex items-center gap-6 text-sm font-medium text-slate-600"
+        >
+          <a
+            href="#submit-section"
+            className="transition-colors hover:text-slate-900"
           >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                backendOnline === null
-                  ? "bg-slate-400"
-                  : backendOnline
-                    ? "bg-emerald-500"
-                    : "bg-rose-500"
-              }`}
-              aria-hidden="true"
-            />
-            <span>
-              {backendOnline === null
-                ? "Checking API..."
-                : backendOnline
-                  ? "API Connected"
-                  : "API Offline"}
-            </span>
-          </div>
-        </div>
+            Analyze
+          </a>
+          <a
+            href="#awareness-section"
+            className="transition-colors hover:text-slate-900"
+          >
+            Awareness Studio
+          </a>
+        </nav>
       </div>
     </header>
   );

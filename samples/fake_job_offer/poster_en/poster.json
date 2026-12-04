@@ -1,0 +1,19 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "poster",
+  "content": {
+    "format": "poster",
+    "headline": "Beware of Fake Job Offers and Advance Fee Scams!",
+    "warning_signs": [
+      "Demands an upfront registration fee to secure a job",
+      "Promises unrealistically high daily earnings for part-time work",
+      "Creates a false sense of urgency using terms like 'Urgent HR Alert!'"
+    ],
+    "safety_action": "Do not pay any money, block the scammer, and cease all communication immediately.",
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

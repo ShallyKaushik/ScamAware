@@ -1,4 +1,9 @@
 from .analyze import AnalyzeResponse, ScamAnalysisResult
+from .batch import (
+    BatchGenerateRequest,
+    BatchGenerateStatusResponse,
+    BatchItemStatus,
+)
 from .generate import (
     CarouselContent,
     CarouselSlide,
@@ -20,6 +25,9 @@ from .render import (
 
 __all__ = [
     "AnalyzeResponse",
+    "BatchGenerateRequest",
+    "BatchGenerateStatusResponse",
+    "BatchItemStatus",
     "CarouselContent",
     "CarouselSlide",
     "GenerateRequest",

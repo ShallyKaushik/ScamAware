@@ -57,6 +57,7 @@ def _build_fallback_carousel(
     ]
 
     return CarouselContent(
+        scam_category=analysis.scam_category,
         slides=slides,
         official_guidance=VERIFIED_GUIDANCE[language],
         branding=BRANDING_TEXT[language],
@@ -70,6 +71,8 @@ async def generate_carousel(
     """Generate a 5-8 slide Instagram carousel using Gemini with fallback."""
     prompt = (
         "Create an Instagram carousel awareness post from this scam analysis.\n"
+        "Slide 1 must be an attention-grabbing hook. Middle slides cover one key idea each. "
+        "Final slide focuses on what to do next.\n"
         "CRITICAL: Write 5-8 very short slides, 5 to 8 words per slide (strictly under 12 words).\n\n"
         f"{build_analysis_context(analysis, language)}"
     )
@@ -81,6 +84,7 @@ async def generate_carousel(
         temperature=0.3,
     )
     if result is not None:
+        result.scam_category = analysis.scam_category
         return result, "gemini", None
 
     return _build_fallback_carousel(analysis, language), "rule_based_fallback", reason

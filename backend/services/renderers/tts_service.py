@@ -4,6 +4,7 @@ import asyncio
 import os
 import shutil
 import subprocess
+import sys
 import wave
 from pathlib import Path
 from typing import Literal
@@ -43,6 +44,9 @@ def get_wav_duration(wav_path: Path) -> float:
 
 def _synthesize_sapi5(text: str, wav_path: Path) -> None:
     """Synthesize English speech locally using Windows System.Speech SAPI5."""
+    if sys.platform != "win32" or not shutil.which("powershell"):
+        raise MediaRenderError("Windows SAPI5 is only available on Windows.")
+
     escaped_path = str(wav_path.resolve()).replace("'", "''")
     ps_script = (
         "Add-Type -AssemblyName System.Speech; "
@@ -53,15 +57,18 @@ def _synthesize_sapi5(text: str, wav_path: Path) -> None:
         "$s.Speak($text); "
         "$s.Dispose()"
     )
-    result = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", ps_script],
-        input=text,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=30,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            input=text,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=45,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise MediaRenderError("Windows SAPI5 TTS failed or timed out.") from exc
     if result.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size == 0:
         raise MediaRenderError(
             f"Windows SAPI5 TTS failed: {result.stderr.strip()}"
@@ -77,14 +84,17 @@ def _synthesize_espeak(
     """Synthesize English or Hindi speech locally using eSpeak-NG."""
     voice = "hi" if language == "hi" else "en"
     speed = "145" if language == "hi" else "155"
-    result = subprocess.run(
-        [espeak_bin, "-v", voice, "-s", speed, "-w", str(wav_path.resolve()), text],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=30,
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            [espeak_bin, "-v", voice, "-s", speed, "-w", str(wav_path.resolve()), text],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=45,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise MediaRenderError("eSpeak-NG TTS failed or timed out.") from exc
     if result.returncode != 0 or not wav_path.is_file() or wav_path.stat().st_size == 0:
         raise MediaRenderError(
             f"eSpeak-NG TTS failed: {result.stderr.strip()}"
@@ -107,7 +117,7 @@ async def synthesize_speech_wav(
         await asyncio.to_thread(_synthesize_espeak, espeak_bin, text, "hi", output_wav)
         return output_wav, get_wav_duration(output_wav), "eSpeak-NG (hi)"
 
-    # English: prefer natural Windows SAPI5 voice, fall back to eSpeak-NG
+    # English: prefer natural Windows SAPI5 voice on Windows, fall back to eSpeak-NG
     try:
         await asyncio.to_thread(_synthesize_sapi5, text, output_wav)
         return output_wav, get_wav_duration(output_wav), "Windows SAPI5 (en-US)"

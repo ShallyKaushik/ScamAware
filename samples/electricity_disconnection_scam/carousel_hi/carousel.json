@@ -1,0 +1,34 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "hi",
+  "format": "carousel",
+  "content": {
+    "format": "carousel",
+    "slides": [
+      {
+        "slide_number": 1,
+        "text": "बिजली काटने की धमकी भरा मैसेज मिला है?"
+      },
+      {
+        "slide_number": 2,
+        "text": "धोखेबाज जल्दबाजी में यूपीआई भुगतान मांग रहे हैं।"
+      },
+      {
+        "slide_number": 3,
+        "text": "अजीब यूपीआई आईडी पर कभी पैसे न भेजें।"
+      },
+      {
+        "slide_number": 4,
+        "text": "केवल आधिकारिक ऐप से ही बिल की जांच करें।"
+      },
+      {
+        "slide_number": 5,
+        "text": "तुरंत 1930 पर कॉल करें। EnfoldAI"
+      }
+    ],
+    "official_guidance": "साइबर या वित्तीय धोखाधड़ी के लिए 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें। संदिग्ध कॉल या मैसेज की शिकायत संचार साथी पर चक्षु के जरिए करें।",
+    "branding": "EnfoldAI द्वारा ScamAware"
+  }
+}

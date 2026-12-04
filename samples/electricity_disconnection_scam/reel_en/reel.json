@@ -1,0 +1,51 @@
+{
+  "status": "fallback",
+  "generation_source": "rule_based_fallback",
+  "fallback_reason": "Gemini API service is currently unavailable.",
+  "language": "en",
+  "format": "reel",
+  "content": {
+    "format": "reel",
+    "duration_seconds": 30,
+    "opening_hook": "Stop! Did you just receive a suspicious UPI Fraud message?",
+    "scenes": [
+      {
+        "scene_number": 1,
+        "duration_seconds": 5,
+        "visual_cue": "Close-up of a phone screen showing an urgent message alert.",
+        "voiceover": "Stop! Did you just receive a suspicious UPI Fraud message?",
+        "caption": "STOP: Is this message a scam?"
+      },
+      {
+        "scene_number": 2,
+        "duration_seconds": 6,
+        "visual_cue": "Highlight red flags on screen with warning icons.",
+        "voiceover": "Scammers use upi fraud tactics and urgency to push quick mistakes.",
+        "caption": "Spot UPI Fraud red flags"
+      },
+      {
+        "scene_number": 3,
+        "duration_seconds": 6,
+        "visual_cue": "Animated red X over payment buttons and OTP fields.",
+        "voiceover": "Never pay upfront fees, click unverified links, or share OTPs or PINs.",
+        "caption": "Never pay fees or share OTPs"
+      },
+      {
+        "scene_number": 4,
+        "duration_seconds": 6,
+        "visual_cue": "Person opening an official app directly instead of tapping a link.",
+        "voiceover": "Always verify claims independently through an official app or website.",
+        "caption": "Verify on official channels only"
+      },
+      {
+        "scene_number": 5,
+        "duration_seconds": 7,
+        "visual_cue": "End card with 1930, cybercrime.gov.in, Chakshu, and ScamAware by EnfoldAI.",
+        "voiceover": "Report cyber fraud on 1930 or cybercrime.gov.in, and report scam calls or texts on Chakshu via Sanchar Saathi. ScamAware by EnfoldAI.",
+        "caption": "1930 | cybercrime.gov.in | Chakshu | EnfoldAI"
+      }
+    ],
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

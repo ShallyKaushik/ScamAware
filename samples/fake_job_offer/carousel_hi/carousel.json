@@ -1,0 +1,34 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "hi",
+  "format": "carousel",
+  "content": {
+    "format": "carousel",
+    "slides": [
+      {
+        "slide_number": 1,
+        "text": "नकली जॉब ऑफर से सावधान रहें।"
+      },
+      {
+        "slide_number": 2,
+        "text": "पैसे मांगें तो तुरंत सतर्क हो जाएं।"
+      },
+      {
+        "slide_number": 3,
+        "text": "जॉब के लिए कभी फीस न दें।"
+      },
+      {
+        "slide_number": 4,
+        "text": "संदिग्ध नंबर को तुरंत ब्लॉक करें।"
+      },
+      {
+        "slide_number": 5,
+        "text": "1930 पर कॉल करें। EnfoldAI"
+      }
+    ],
+    "official_guidance": "साइबर या वित्तीय धोखाधड़ी के लिए 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें। संदिग्ध कॉल, SMS या WhatsApp की शिकायत संचार साथी (Sanchar Saathi) पर चक्षु (Chakshu) के जरिए करें।",
+    "branding": "EnfoldAI द्वारा ScamAware"
+  }
+}

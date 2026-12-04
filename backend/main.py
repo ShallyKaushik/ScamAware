@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,19 +10,21 @@ from fastapi.responses import JSONResponse
 # Load backend/.env before importing routes/services
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from routes import analyze_router, generate_router, render_router
+from routes import analyze_router, batch_router, generate_router, render_router
 from services.ocr_service import OCRUnavailableError
 from services.renderers import MediaRenderError
 from utils.validators import InputValidationError
 
 app = FastAPI(title="ScamAware API")
 
+_raw_origins = os.getenv(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+)
+_cors_origins = [origin.strip() for origin in _raw_origins.split(",") if origin.strip()]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=_cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -102,5 +105,6 @@ def health_check():
 
 
 app.include_router(analyze_router)
+app.include_router(batch_router)
 app.include_router(generate_router)
 app.include_router(render_router)

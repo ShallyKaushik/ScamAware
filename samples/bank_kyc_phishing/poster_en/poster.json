@@ -1,0 +1,20 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "poster",
+  "content": {
+    "format": "poster",
+    "headline": "Stop! Don't Fall for Fake Bank KYC and Suspension Alerts",
+    "warning_signs": [
+      "Urgent language threatening immediate account suspension or blocking",
+      "Demand to verify KYC using an unverified external link",
+      "Request to share confidential OTPs, PINs, or passwords",
+      "Impersonation of a trusted banking institution"
+    ],
+    "safety_action": "Do not click on suspicious links or share your OTP. Always log in directly through your official banking app or website to verify your account status.",
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

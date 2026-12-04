@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
 
 import AnalysisCard from "./components/AnalysisCard.jsx";
@@ -7,20 +7,11 @@ import InputPanel from "./components/InputPanel.jsx";
 import Navbar from "./components/Navbar.jsx";
 import {
   analyzeScamInput,
-  checkBackendHealth,
-  generateAwarenessContent,
-  renderVisualAssets,
+  getBatchStatus,
+  startBatchGeneration,
 } from "./services/api.js";
 
-const RENDER_STATUS_LABELS = {
-  carousel: "Rendering PNG slides & ZIP archive...",
-  poster: "Rendering high-contrast PNG & A4 PDF poster...",
-  reel: "Synthesizing voiceover & encoding 9:16 MP4 reel...",
-};
-
 export default function App() {
-  const [backendOnline, setBackendOnline] = useState(null);
-
   const [inputType, setInputType] = useState("text");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
@@ -30,124 +21,114 @@ export default function App() {
   const [format, setFormat] = useState("carousel");
 
   const [analysis, setAnalysis] = useState(null);
-  const [generated, setGenerated] = useState(null);
-  const [renderedAssets, setRenderedAssets] = useState(null);
+  const [batchState, setBatchState] = useState(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isGeneratingContent, setIsGeneratingContent] = useState(false);
-  const [isRenderingVisuals, setIsRenderingVisuals] = useState(false);
-  const [renderStatusMessage, setRenderStatusMessage] = useState("");
   const [error, setError] = useState(null);
-  const [renderError, setRenderError] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    checkBackendHealth().then((online) => {
-      if (active) setBackendOnline(online);
-    });
-    return () => {
-      active = false;
+  const activeRunIdRef = useRef(0);
+  const pollTimerRef = useRef(null);
+
+  const stopPolling = () => {
+    if (pollTimerRef.current) {
+      clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => () => stopPolling(), []);
+
+  const pollBatchUntilDone = (batchId, runId) => {
+    const step = async () => {
+      if (activeRunIdRef.current !== runId) return;
+      try {
+        const status = await getBatchStatus(batchId);
+        if (activeRunIdRef.current !== runId) return;
+        setBatchState(status);
+        if (status.status === "running") {
+          pollTimerRef.current = setTimeout(step, 900);
+        }
+      } catch (err) {
+        if (activeRunIdRef.current !== runId) return;
+        setError(err.message || "Failed to fetch batch generation progress.");
+      }
     };
-  }, []);
+    pollTimerRef.current = setTimeout(step, 700);
+  };
+
+  const launchBatch = async (analysisResult, forceRegenerate = false) => {
+    stopPolling();
+    const runId = ++activeRunIdRef.current;
+
+    const initial = await startBatchGeneration({
+      analysis: analysisResult,
+      forceRegenerate,
+    });
+    if (activeRunIdRef.current !== runId) return;
+
+    setBatchState(initial);
+    if (initial.status === "running") {
+      pollBatchUntilDone(initial.batch_id, runId);
+    }
+  };
 
   const handleAnalyze = async () => {
+    if (isAnalyzing || batchState?.status === "running") return;
+
     setError(null);
-    setRenderError(null);
+    stopPolling();
+    setBatchState(null);
     setIsAnalyzing(true);
-    setGenerated(null);
-    setRenderedAssets(null);
 
     try {
       const result = await analyzeScamInput({ inputType, text, url, file });
       setAnalysis(result);
-      setBackendOnline(true);
+      setIsAnalyzing(false);
+      await launchBatch(result, false);
     } catch (err) {
       setError(err.message || "Failed to analyze the submitted input.");
-    } finally {
       setIsAnalyzing(false);
     }
   };
 
-  const runVisualRender = async (generatedResult) => {
-    setRenderError(null);
-    setIsRenderingVisuals(true);
-    setRenderStatusMessage(
-      RENDER_STATUS_LABELS[generatedResult.format] ||
-        "Rendering downloadable visuals..."
-    );
-
-    try {
-      const assets = await renderVisualAssets({
-        format: generatedResult.format,
-        language: generatedResult.language,
-        content: generatedResult.content,
-      });
-      setRenderedAssets(assets);
-    } catch (err) {
-      setRenderError(err.message || "Failed to render visual files.");
-    } finally {
-      setIsRenderingVisuals(false);
-      setRenderStatusMessage("");
-    }
-  };
-
-  const handleGenerate = async () => {
-    if (!analysis) {
-      setError("Please analyze an input first before generating awareness content.");
-      return;
-    }
-
+  const handleRegenerate = async () => {
+    if (!analysis || isAnalyzing || batchState?.status === "running") return;
     setError(null);
-    setRenderError(null);
-    setRenderedAssets(null);
-    setIsGeneratingContent(true);
-    setRenderStatusMessage("Generating multilingual awareness content...");
-
     try {
-      const result = await generateAwarenessContent({
-        analysis,
-        language,
-        format,
-      });
-      setGenerated(result);
-      setBackendOnline(true);
-      setIsGeneratingContent(false);
-      await runVisualRender(result);
+      await launchBatch(analysis, true);
     } catch (err) {
-      setError(err.message || "Failed to generate awareness content.");
-      setIsGeneratingContent(false);
-      setRenderStatusMessage("");
+      setError(err.message || "Failed to regenerate awareness outputs.");
     }
   };
 
-  const isBusyGenerating = isGeneratingContent || isRenderingVisuals;
+  const isBatchRunning = batchState?.status === "running";
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Navbar backendOnline={backendOnline} />
+    <div id="top" className="min-h-screen bg-[#f8fafc] text-slate-900">
+      <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Dashboard Header */}
-        <div className="mb-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Dashboard Heading */}
+        <div className="mb-7 border-b border-slate-200 pb-6">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Scam Analysis &amp; Awareness Dashboard
+            Scam Analysis &amp; Public Awareness Studio
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-slate-600 sm:text-base">
-            Inspect suspicious messages, screenshots, or public advisories with
-            automatic privacy masking, then generate downloadable English or
-            Hindi carousels, posters, and 9:16 reels.
+          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            Evaluate suspicious messages, screenshots, or public scam advisories
+            with automatic PII redaction, and generate all English &amp; Hindi
+            carousels, posters, and 9:16 awareness reels in one pass.
           </p>
         </div>
 
-        {/* Error Banner */}
+        {/* Error Alert */}
         {error && (
           <div
             role="alert"
-            className="mb-6 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+            className="mb-6 flex items-start justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-red-600"
+                className="mt-0.5 h-4 w-4 shrink-0 text-red-700"
                 aria-hidden="true"
               />
               <span>{error}</span>
@@ -156,14 +137,14 @@ export default function App() {
               type="button"
               onClick={() => setError(null)}
               aria-label="Dismiss error message"
-              className="rounded-lg p-1 text-red-700 hover:bg-red-100"
+              className="rounded p-1 text-red-700 hover:bg-red-100"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
-        {/* Main Dashboard Grid */}
+        {/* Responsive Workspace */}
         <div className="grid items-start gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <InputPanel
@@ -183,10 +164,10 @@ export default function App() {
               format={format}
               onFormatChange={setFormat}
               onAnalyze={handleAnalyze}
-              onGenerate={handleGenerate}
+              onRegenerate={handleRegenerate}
               isAnalyzing={isAnalyzing}
-              isGenerating={isBusyGenerating}
-              generationStatus={renderStatusMessage}
+              isBatchRunning={isBatchRunning}
+              batchState={batchState}
               hasAnalysis={Boolean(analysis)}
             />
           </div>
@@ -194,13 +175,15 @@ export default function App() {
           <div className="space-y-6 lg:col-span-7">
             <AnalysisCard analysis={analysis} isLoading={isAnalyzing} />
             <ContentPreview
-              generated={generated}
-              renderedAssets={renderedAssets}
-              isGeneratingContent={isGeneratingContent}
-              isRenderingVisuals={isRenderingVisuals}
-              renderStatusMessage={renderStatusMessage}
-              renderError={renderError}
-              onRetryRender={() => generated && runVisualRender(generated)}
+              batchState={batchState}
+              format={format}
+              language={language}
+              onSelectSlot={(nextFormat, nextLang) => {
+                setFormat(nextFormat);
+                setLanguage(nextLang);
+              }}
+              onRegenerate={handleRegenerate}
+              isAnalyzing={isAnalyzing}
             />
           </div>
         </div>

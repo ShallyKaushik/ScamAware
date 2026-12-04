@@ -1,15 +1,9 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Lock,
-  ShieldAlert,
-  ShieldCheck,
-} from "lucide-react";
+import { Check } from "lucide-react";
 
 const RISK_STYLES = {
-  High: "border-red-200 bg-red-50 text-red-800",
-  Medium: "border-amber-200 bg-amber-50 text-amber-800",
-  Low: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  High: "border-red-300 bg-red-50 text-red-900",
+  Medium: "border-amber-300 bg-amber-50 text-amber-900",
+  Low: "border-emerald-300 bg-emerald-50 text-emerald-900",
 };
 
 export default function AnalysisCard({ analysis, isLoading }) {
@@ -17,18 +11,18 @@ export default function AnalysisCard({ analysis, isLoading }) {
     return (
       <section
         aria-label="Analysis loading"
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+        className="rounded-lg border border-slate-200 bg-white p-6"
       >
         <div className="animate-pulse space-y-4">
           <div className="flex items-center justify-between">
-            <div className="h-6 w-48 rounded bg-slate-200" />
-            <div className="h-6 w-24 rounded-full bg-slate-200" />
+            <div className="h-5 w-48 rounded bg-slate-200" />
+            <div className="h-5 w-20 rounded bg-slate-200" />
           </div>
-          <div className="h-4 w-full rounded bg-slate-100" />
-          <div className="h-4 w-5/6 rounded bg-slate-100" />
-          <div className="grid gap-3 pt-2 sm:grid-cols-2">
-            <div className="h-24 rounded-xl bg-slate-100" />
-            <div className="h-24 rounded-xl bg-slate-100" />
+          <div className="h-3.5 w-full rounded bg-slate-100" />
+          <div className="h-3.5 w-5/6 rounded bg-slate-100" />
+          <div className="grid gap-4 pt-3 sm:grid-cols-2">
+            <div className="h-24 rounded bg-slate-100" />
+            <div className="h-24 rounded bg-slate-100" />
           </div>
         </div>
       </section>
@@ -38,20 +32,19 @@ export default function AnalysisCard({ analysis, isLoading }) {
   if (!analysis) {
     return (
       <section
-        aria-label="Analysis results placeholder"
-        className="rounded-2xl border border-dashed border-slate-300 bg-white/70 p-8 text-center"
+        aria-label="Scam assessment report placeholder"
+        className="rounded-lg border border-slate-200 bg-white p-6"
       >
-        <ShieldAlert
-          className="mx-auto mb-3 h-9 w-9 text-slate-400"
-          aria-hidden="true"
-        />
-        <h3 className="text-base font-semibold text-slate-800">
-          No Analysis Yet
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          Assessment Report
+        </p>
+        <h3 className="mt-1 text-base font-semibold text-slate-900">
+          Awaiting Input Submission
         </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-          Submit a suspicious message, screenshot, or article URL and click{" "}
-          <span className="font-medium text-slate-700">Analyze</span> to inspect
-          scam category, risk level, warning signs, and safe actions.
+        <p className="mt-1.5 max-w-xl text-sm text-slate-600">
+          Submit a suspicious message, screenshot, or advisory URL and select{" "}
+          <span className="font-medium text-slate-800">Analyze</span> to review
+          scam classification, risk level, warning indicators, and safe actions.
         </p>
       </section>
     );
@@ -59,81 +52,89 @@ export default function AnalysisCard({ analysis, isLoading }) {
 
   const riskBadgeClass =
     RISK_STYLES[analysis.risk_level] ||
-    "border-slate-200 bg-slate-100 text-slate-800";
+    "border-slate-300 bg-slate-100 text-slate-800";
 
   return (
     <section
-      aria-label="Scam analysis results"
-      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+      aria-label="Scam assessment report"
+      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
     >
-      {/* Header Row */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
-        <div>
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Scam Category
-          </span>
-          <h3 className="mt-0.5 text-xl font-bold text-slate-900">
-            {analysis.scam_category}
-          </h3>
-        </div>
+      {/* Report Header */}
+      <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Scam Assessment Report
+            </p>
+            <h3 className="mt-0.5 text-lg font-bold text-slate-900 sm:text-xl">
+              {analysis.scam_category}
+            </h3>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${riskBadgeClass}`}
+            className={`inline-flex items-center rounded border px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${riskBadgeClass}`}
           >
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
             {analysis.risk_level} Risk
           </span>
-          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
-            {analysis.analysis_source === "gemini"
-              ? "Gemini AI"
-              : "Rule-Based Fallback"}
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+          <span>
+            Engine:{" "}
+            <strong className="font-semibold text-slate-800">
+              {analysis.analysis_source === "gemini"
+                ? "Gemini AI"
+                : "Rule-Based Fallback"}
+            </strong>
           </span>
+          <span>
+            Input:{" "}
+            <strong className="font-semibold uppercase text-slate-800">
+              {analysis.input_type}
+            </strong>
+          </span>
+          {analysis.privacy_masked && (
+            <span>
+              Redacted:{" "}
+              <strong className="font-semibold text-slate-800">
+                {analysis.masked_fields.join(", ").replaceAll("_", " ")}
+              </strong>
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Fallback Notice if applicable */}
+      {/* Fallback Notice */}
       {analysis.analysis_source === "rule_based_fallback" &&
         analysis.fallback_reason && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-            <span className="font-semibold">Fallback active:</span>{" "}
+          <div className="border-b border-amber-200 bg-amber-50/70 px-5 py-2.5 text-xs text-amber-950 sm:px-6">
+            <span className="font-semibold">Rule-based fallback active:</span>{" "}
             {analysis.fallback_reason}
           </div>
         )}
 
-      {/* Privacy Masking Notice */}
-      {analysis.privacy_masked && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2 text-xs text-indigo-900">
-          <Lock className="h-3.5 w-3.5 shrink-0 text-indigo-600" aria-hidden="true" />
-          <span className="font-semibold">Privacy protection applied:</span>
-          <span>
-            Masked {analysis.masked_fields.join(", ").replaceAll("_", " ")} before
-            analysis.
-          </span>
-        </div>
-      )}
-
-      {/* Explanation */}
-      <p className="mt-4 text-sm leading-relaxed text-slate-700">
-        {analysis.explanation}
-      </p>
+      {/* Executive Explanation */}
+      <div className="px-5 py-4 sm:px-6">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Summary
+        </h4>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
+          {analysis.explanation}
+        </p>
+      </div>
 
       {/* Warning Signs & Recommended Actions */}
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-          <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <AlertTriangle
-              className="h-4 w-4 text-amber-600"
-              aria-hidden="true"
-            />
-            Warning Signs
+      <div className="grid divide-y divide-slate-200 border-t border-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0">
+        <div className="p-5 sm:p-6">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            Observed Warning Signs
           </h4>
           {analysis.indicators?.length > 0 ? (
-            <ul className="mt-2.5 space-y-2 text-sm text-slate-700">
+            <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
               {analysis.indicators.map((item, index) => (
-                <li key={index} className="flex items-start gap-2">
+                <li key={index} className="flex items-start gap-2.5">
                   <span
-                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-600"
+                    className="mt-2 h-1.5 w-1.5 shrink-0 bg-amber-600"
                     aria-hidden="true"
                   />
                   <span>{item}</span>
@@ -141,26 +142,22 @@ export default function AnalysisCard({ analysis, isLoading }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-slate-500">
-              No strong warning signs detected.
+            <p className="mt-2.5 text-sm text-slate-500">
+              No clear scam indicators identified.
             </p>
           )}
         </div>
 
-        <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4">
-          <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            <ShieldCheck
-              className="h-4 w-4 text-emerald-700"
-              aria-hidden="true"
-            />
+        <div className="p-5 sm:p-6">
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Recommended Safe Actions
           </h4>
           {analysis.recommended_actions?.length > 0 ? (
-            <ul className="mt-2.5 space-y-2 text-sm text-slate-700">
+            <ul className="mt-3 space-y-2.5 text-sm text-slate-700">
               {analysis.recommended_actions.map((action, index) => (
                 <li key={index} className="flex items-start gap-2">
-                  <CheckCircle2
-                    className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                  <Check
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#0f2942]"
                     aria-hidden="true"
                   />
                   <span>{action}</span>
@@ -168,21 +165,20 @@ export default function AnalysisCard({ analysis, isLoading }) {
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-slate-500">
-              Continue verifying unexpected claims independently.
+            <p className="mt-2.5 text-sm text-slate-500">
+              Verify unexpected claims independently through official channels.
             </p>
           )}
         </div>
       </div>
 
-      {/* Processed Masked Text Preview */}
+      {/* Processed Masked Text */}
       {analysis.processed_text && (
-        <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-          <summary className="cursor-pointer text-xs font-semibold text-slate-700">
-            View processed &amp; privacy-masked text ({analysis.character_count}{" "}
-            chars)
+        <details className="border-t border-slate-200 bg-slate-50/70 px-5 py-3 sm:px-6">
+          <summary className="cursor-pointer text-xs font-medium text-slate-700 hover:text-slate-900">
+            Inspect privacy-masked input ({analysis.character_count} characters)
           </summary>
-          <pre className="mt-2 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-slate-600">
+          <pre className="mt-2.5 whitespace-pre-wrap break-words font-sans text-xs leading-relaxed text-slate-600">
             {analysis.processed_text}
           </pre>
         </details>

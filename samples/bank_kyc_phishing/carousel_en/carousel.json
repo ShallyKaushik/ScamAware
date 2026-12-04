@@ -1,0 +1,34 @@
+{
+  "status": "completed",
+  "generation_source": "gemini",
+  "fallback_reason": null,
+  "language": "en",
+  "format": "carousel",
+  "content": {
+    "format": "carousel",
+    "slides": [
+      {
+        "slide_number": 1,
+        "text": "Beware of fake bank account suspension alerts."
+      },
+      {
+        "slide_number": 2,
+        "text": "Never click unverified links demanding urgent KYC."
+      },
+      {
+        "slide_number": 3,
+        "text": "Scammers steal OTPs and passwords to loot funds."
+      },
+      {
+        "slide_number": 4,
+        "text": "Use official banking apps to check your status."
+      },
+      {
+        "slide_number": 5,
+        "text": "Call 1930 or visit cybercrime.gov.in. ScamAware by EnfoldAI"
+      }
+    ],
+    "official_guidance": "For cyber or financial fraud, call 1930 or report at cybercrime.gov.in. Report suspicious calls, SMS, or WhatsApp messages on Chakshu via Sanchar Saathi.",
+    "branding": "ScamAware by EnfoldAI"
+  }
+}

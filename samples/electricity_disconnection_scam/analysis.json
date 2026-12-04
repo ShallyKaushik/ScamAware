@@ -1,0 +1,32 @@
+{
+  "status": "completed",
+  "analysis_source": "gemini",
+  "fallback_reason": null,
+  "input_type": "text",
+  "processed_text": "FINAL NOTICE: Your electricity connection will be disconnected tonight at 9:30 PM because your previous bill update failed. Pay Rs 1,250 immediately to [UPI_ID] or call our officer at [PHONE] or email [EMAIL].",
+  "character_count": 209,
+  "privacy_masked": true,
+  "masked_fields": [
+    "email",
+    "upi_id",
+    "phone"
+  ],
+  "source_metadata": {
+    "source": "direct_text"
+  },
+  "scam_category": "UPI Fraud",
+  "risk_level": "High",
+  "indicators": [
+    "Urgent threats of immediate service disconnection",
+    "Demand for immediate payment to a personal or arbitrary UPI ID",
+    "Artificial time pressure ('FINAL NOTICE', 'tonight at 9:30 PM')",
+    "Request to contact a direct phone number or email instead of using official billing channels"
+  ],
+  "explanation": "This message is a classic utility bill scam. Fraudsters send threatening messages claiming your electricity or other essential services will be cut off immediately to create panic and force you into making a hasty payment to an unauthorized account.",
+  "recommended_actions": [
+    "Do not send any money or pay through the provided UPI ID",
+    "Do not call the phone number or email the address listed in the message",
+    "Check your official utility provider app or verified website directly to review your actual billing status",
+    "Block the sender and report the scam to your local cybercrime reporting authority"
+  ]
+}
